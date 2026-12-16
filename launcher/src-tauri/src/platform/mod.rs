@@ -22,7 +22,8 @@ use tauri::{State, async_runtime};
 
 /// The Linux shell owns the guest lifecycle, paths and preparation output.
 pub(crate) const WRAPPED: bool = cfg!(target_os = "linux");
-pub(crate) const UPDATES: bool = cfg!(windows);
+// FERNET: sin actualizaciones automaticas desde VODKA (pisarian nuestros cambios).
+pub(crate) const UPDATES: bool = false;
 pub(crate) fn authorize_update() -> Reply<()> {
     if UPDATES {
         Ok(())
@@ -61,8 +62,8 @@ pub(crate) struct Capabilities {
 pub(crate) fn capabilities(base: &Path, c: &Config) -> Capabilities {
     let root = c.paths.larp_exe.parent().map(Path::to_owned);
     let facts = Capabilities {
-        update_mode: "automatic",
-        archive: "vodka-win64.zip",
+        update_mode: "manual",
+        archive: "FERNET",
         profile: true,
         agility: true,
         shortcut: true,
