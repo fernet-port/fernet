@@ -22,22 +22,24 @@
 }
 
 @font-face {
-  font-family: "Barlow Condensed FX";
-  src: url(./fonts/barlow-condensed-600.woff2) format("woff2");
-  font-weight: 600;
+  font-family: "Fraunces FX";
+  src: url(./fonts/fraunces-latin.woff2) format("woff2");
+  font-weight: 100 900;
   font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
-  font-family: "Barlow Condensed FX";
-  src: url(./fonts/barlow-condensed-700.woff2) format("woff2");
-  font-weight: 700;
+  font-family: "Fraunces FX";
+  src: url(./fonts/fraunces-latin-ext.woff2) format("woff2");
+  font-weight: 100 900;
   font-display: block;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 :root {
   --font-sans: "Inter FX", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --font-display: "Barlow Condensed FX", "Inter FX", "Segoe UI Variable Display", system-ui, sans-serif;
+  --font-display: "Fraunces FX", Georgia, "Times New Roman", serif;
   --r: 10px;
   --r-in: 8px;
   --radius-md: 14px;
@@ -125,7 +127,40 @@ html, body {
   backdrop-filter: blur(22px) saturate(140%);
 }
 
-.fx .fx-brand { display: flex; align-items: center; gap: 10px; user-select: none; }
+.fx .fx-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 0 6px 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  user-select: none;
+}
+.fx .fx-brand:focus-visible { outline: 2px solid var(--fx-gold); outline-offset: 2px; border-radius: 8px; }
+
+/* El logo de la carpeta (logo.png), chico, en lugar del aguila. */
+.fx .fx-logo.has-img {
+  width: auto;
+  height: calc(var(--fx-top-h) - 2px);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.fx .fx-logo.has-img img {
+  display: block;
+  height: calc(var(--fx-top-h) - 2px);
+  width: auto;
+  max-width: none;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px #0009);
+  transition: transform 0.18s var(--ease);
+}
+.fx .fx-brand:hover .fx-logo.has-img img { transform: scale(1.06); }
 
 .fx .fx-logo {
   display: grid;
@@ -144,9 +179,9 @@ html, body {
 
 .fx .fx-brand-name {
   font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
   color: var(--fg);
 }
 
@@ -180,10 +215,10 @@ html, body {
   padding: 0 12px;
   gap: 7px;
   border-radius: 0;
-  font-family: var(--font-display);
-  font-size: 16.5px;
+  font-family: var(--font-sans);
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
   color: var(--fg-muted);
   background: transparent;
@@ -296,33 +331,14 @@ html, body {
 .fx .fx-lib-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(40px, 6.4vw, 66px);
-  font-weight: 700;
-  line-height: 0.92;
-  letter-spacing: 0.01em;
+  font-size: clamp(34px, 5vw, 54px);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   color: #fff;
   text-shadow: 0 3px 28px #000c;
 }
-
-/* El logo de la carpeta (logo.png) va sobre la portada: a la izquierda en
-   lugar del título, o a la derecha con una portada propia (que suele traer
-   su logo a la izquierda). */
-.fx .fx-lib-logo {
-  position: absolute;
-  bottom: 16px;
-  inset-inline-start: 34px;
-  height: calc(100% - 64px);
-  max-height: 310px;
-  width: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 12px 30px #000c);
-  pointer-events: none;
-  user-select: none;
-}
-.fx .fx-lib-logo[hidden] { display: none; }
-.fx.has-logo:not(.has-custom-cover) .fx-lib-head { display: none; }
-.fx.has-logo.has-custom-cover .fx-lib-logo { inset-inline-start: auto; inset-inline-end: 40px; }
 
 /* Con una portada propia (que suele traer su logo) el título se achica. */
 .fx.has-custom-cover .fx-lib-title { display: none; }
@@ -389,10 +405,10 @@ html, body {
   min-width: 180px;
   padding: 0 26px;
   border-radius: 12px 4px 4px 12px;
-  font-family: var(--font-display);
-  font-size: 23px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-family: var(--font-sans);
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
@@ -409,10 +425,10 @@ html, body {
 .fx .fx-stat > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 
 .fx .fx-stat-label {
-  font-family: var(--font-display);
-  font-size: 13.5px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--fg-muted);
 }
@@ -460,7 +476,7 @@ html, body {
 }
 
 .fx:not([data-tab="Play"]) .launch-group { order: 9; }
-.fx:not([data-tab="Play"]) .launch-group .btn-launch { height: 46px; min-width: 170px; font-size: 20px; }
+.fx:not([data-tab="Play"]) .launch-group .btn-launch { height: 46px; min-width: 170px; font-size: 15px; }
 .fx:not([data-tab="Play"]) .launch-group #launch-more { height: 46px; }
 .fx:not([data-tab="Play"]) .fx-stats,
 .fx:not([data-tab="Play"]) .fx-tools { display: none; }

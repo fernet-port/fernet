@@ -617,6 +617,9 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'game-shortcut':
       await openGameShortcut()
       break
+    case 'go-home':
+      selectTab('Play')
+      break
     case 'fx-cover':
       await pickCover()
       break
@@ -684,13 +687,13 @@ function mountShell(): void {
     <div class="app-frame fx" id="app-frame">
       <div class="fx-backdrop" id="fx-backdrop" aria-hidden="true"></div>
       <header class="rail fx-top" data-tauri-drag-region aria-label="${tx('Launcher navigation')}">
-        <div class="fx-brand" data-tauri-drag-region aria-label="FERNET">
-          <span class="fx-logo">${icons.eagle}</span>
-          <span class="fx-brand-text" data-tauri-drag-region>
-            <span class="fx-brand-name" data-tauri-drag-region>FERNET</span>
-            <span class="fx-brand-sub" data-tauri-drag-region>para GTA VI</span>
+        <button type="button" class="fx-brand" data-action="go-home" title="Inicio" aria-label="FERNET: ir al inicio">
+          <span class="fx-logo" id="fx-logo">${icons.eagle}</span>
+          <span class="fx-brand-text">
+            <span class="fx-brand-name">FERNET</span>
+            <span class="fx-brand-sub">para GTA VI</span>
           </span>
-        </div>
+        </button>
         <nav class="rail-nav fx-nav" role="tablist" aria-orientation="horizontal" aria-label="${tx('Primary views')}">
           ${Object.entries(pages).map(
             ([id, item]) => `

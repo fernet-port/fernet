@@ -153,18 +153,21 @@ function paintCover(url: string): void {
   if (reset) reset.hidden = !customCover
 }
 
-/** The folder's logo (logo.png beside FERNET.exe) over the cover, if there is one. */
+/** The folder's logo (logo.png beside FERNET.exe), small in the top bar in
+ * place of the eagle, if there is one. */
 export async function loadLogo(): Promise<void> {
   let url: string | null = null
   try {
     url = await invoke<string | null>('get_logo')
-  } catch { /* none */ }
-  const img = document.getElementById('fx-lib-logo') as HTMLImageElement | null
-  if (img) {
-    if (url) img.src = url
-    img.hidden = !url
-  }
-  document.getElementById('app-frame')?.classList.toggle('has-logo', !!url)
+  } catch { /* none: the eagle stays */ }
+  const mark = document.getElementById('fx-logo')
+  if (!mark || !url) return
+  const img = document.createElement('img')
+  img.alt = ''
+  img.draggable = false
+  img.src = url
+  mark.replaceChildren(img)
+  mark.classList.add('has-img')
 }
 
 export async function loadCover(): Promise<void> {
@@ -201,7 +204,6 @@ export function libraryHtml(): string {
   return `<section class="fx-lib" id="fx-lib" aria-label="Grand Theft Auto VI">
     <div class="fx-lib-cover" id="fx-lib-cover"></div>
     <div class="fx-lib-shade"></div>
-    <img class="fx-lib-logo" id="fx-lib-logo" alt="" hidden>
     <div class="fx-lib-head">
       <span class="fx-eyebrow">Xbox Series · motor FERNET</span>
       <h2 class="fx-lib-title">Grand Theft Auto VI</h2>
