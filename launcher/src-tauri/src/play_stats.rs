@@ -147,6 +147,25 @@ pub async fn get_cover(state: State<'_, Launcher>) -> Reply<Option<String>> {
     .map_err(|e| e.to_string())?
 }
 
+/// The logo over the cover (`logo.png`, `.webp` or `.jpg` in the launcher's
+/// folder) as a `data:` URL, or none. It is a file of the folder, like the
+/// cover, so it is not part of FERNET's code.
+#[tauri::command]
+pub async fn get_logo(state: State<'_, Launcher>) -> Reply<Option<String>> {
+    let base = state.base.clone();
+    async_runtime::spawn_blocking(move || {
+        let found = KINDS.iter().find_map(|(ext, mime)| {
+            let p = base.join(format!("logo.{ext}"));
+            p.is_file().then_some((p, *mime))
+        });
+        let Some((file, mime)) = found else { return Ok(None) };
+        let bytes = reply(std::fs::read(&file).context("Leyendo el logo"))?;
+        Ok(Some(format!("data:{mime};base64,{}", base64(&bytes))))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Keeps a copy of the image the player picked as the cover; an empty path
 /// goes back to the built-in one.
 #[tauri::command]

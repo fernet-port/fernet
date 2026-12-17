@@ -4,7 +4,7 @@ import { applyGraphicsPreset } from './graphics-presets'
 import { handleFitAction } from './vram-fit'
 import { setPlayWhenDone } from './preparation'
 import { openGameShortcut } from './game-shortcut'
-import { drawStats, libraryHtml, loadCover, pickCover, refreshStats, resetCover } from './library'
+import { drawStats, libraryHtml, loadCover, loadLogo, pickCover, refreshStats, resetCover } from './library'
 import { checkForUpdates, dismissUpdate, drawUpdateUi, guardRepeat, showPreviousVersions, showUpdate, updateLocksClose, updateMenu } from './updates'
 import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
@@ -685,7 +685,7 @@ function mountShell(): void {
       <div class="fx-backdrop" id="fx-backdrop" aria-hidden="true"></div>
       <header class="rail fx-top" data-tauri-drag-region aria-label="${tx('Launcher navigation')}">
         <div class="fx-brand" data-tauri-drag-region aria-label="FERNET">
-          <span class="fx-logo">${icons.bottle}</span>
+          <span class="fx-logo">${icons.eagle}</span>
           <span class="fx-brand-text" data-tauri-drag-region>
             <span class="fx-brand-name" data-tauri-drag-region>FERNET</span>
             <span class="fx-brand-sub" data-tauri-drag-region>para GTA VI</span>
@@ -770,6 +770,7 @@ function mountShell(): void {
     if ((event.target as Element).closest('#update-menu, #rail-update-btn, #update-banner, [data-action="previous-versions"]')) guardRepeat(event)
   }
   void loadCover()
+  void loadLogo()
   void refreshStats()
 }
 

@@ -138,7 +138,7 @@ html, body {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 32%, transparent);
 }
 
-.fx .fx-logo svg { width: 19px; height: 19px; }
+.fx .fx-logo svg { width: 23px; height: 23px; }
 
 .fx .fx-brand-text { display: flex; flex-direction: column; line-height: 1; }
 
@@ -304,6 +304,25 @@ html, body {
   color: #fff;
   text-shadow: 0 3px 28px #000c;
 }
+
+/* El logo de la carpeta (logo.png) va sobre la portada: a la izquierda en
+   lugar del título, o a la derecha con una portada propia (que suele traer
+   su logo a la izquierda). */
+.fx .fx-lib-logo {
+  position: absolute;
+  bottom: 16px;
+  inset-inline-start: 34px;
+  height: calc(100% - 64px);
+  max-height: 310px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 30px #000c);
+  pointer-events: none;
+  user-select: none;
+}
+.fx .fx-lib-logo[hidden] { display: none; }
+.fx.has-logo:not(.has-custom-cover) .fx-lib-head { display: none; }
+.fx.has-logo.has-custom-cover .fx-lib-logo { inset-inline-start: auto; inset-inline-end: 40px; }
 
 /* Con una portada propia (que suele traer su logo) el título se achica. */
 .fx.has-custom-cover .fx-lib-title { display: none; }

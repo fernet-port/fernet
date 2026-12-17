@@ -26,6 +26,7 @@ const answers: Record<string, unknown> = {
   find_game_icon: 'D:\\GTA\\512x512.ico',
   play_stats: { totalSeconds: 3 * 3600 + 25 * 60, sessions: 14, lastStart: Math.floor(Date.now() / 1000) - 3600, lastSeconds: 1500, lastAvgFps: 25.4, bestAvgFps: 28.1, lastAvgRamMb: 11500, lastAvgVramMb: 7050 },
   get_cover: null,
+  get_logo: null,
 }
 w.__TAURI_INTERNALS__ = {
   metadata: { currentWindow: { label: 'main' }, currentWebview: { windowLabel: 'main', label: 'main' } },

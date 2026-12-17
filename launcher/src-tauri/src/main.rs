@@ -707,6 +707,7 @@ fn main() {
             game_shortcut::find_game_icon,
             play_stats::play_stats,
             play_stats::get_cover,
+            play_stats::get_logo,
             play_stats::set_cover,
             shortcut::remove_desktop_shortcut,
             load_settings,
