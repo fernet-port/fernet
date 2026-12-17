@@ -4,6 +4,7 @@ import { applyGraphicsPreset } from './graphics-presets'
 import { handleFitAction } from './vram-fit'
 import { setPlayWhenDone } from './preparation'
 import { openGameShortcut } from './game-shortcut'
+import { drawStats, libraryHtml, loadCover, pickCover, refreshStats, resetCover } from './library'
 import { checkForUpdates, dismissUpdate, drawUpdateUi, guardRepeat, showPreviousVersions, showUpdate, updateLocksClose, updateMenu } from './updates'
 import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
@@ -144,6 +145,7 @@ function updateChrome(): void {
   }
 
   updateSystemBadge()
+  drawStats()
 
   const consoleDot = el('nav-dot-console')
   if (consoleDot) consoleDot.hidden = !state.process?.active
@@ -615,6 +617,12 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'game-shortcut':
       await openGameShortcut()
       break
+    case 'fx-cover':
+      await pickCover()
+      break
+    case 'fx-cover-reset':
+      await resetCover()
+      break
     case 'setup-recheck':
     case 'setup-pagefile':
     case 'setup-fix':
@@ -674,6 +682,7 @@ function mountShell(): void {
   state.tab = normalizeTab(state.tab)
   app.innerHTML = `
     <div class="app-frame fx" id="app-frame">
+      <div class="fx-backdrop" id="fx-backdrop" aria-hidden="true"></div>
       <header class="rail fx-top" data-tauri-drag-region aria-label="${tx('Launcher navigation')}">
         <div class="fx-brand" data-tauri-drag-region aria-label="FERNET">
           <span class="fx-logo">${icons.bottle}</span>
@@ -709,6 +718,8 @@ function mountShell(): void {
       <div class="shell">
         <div class="workspace">
           <main class="canvas" id="canvas">
+            ${libraryHtml()}
+            ${actionbar()}
             <div class="canvas-inner">
               <header class="page-head">
                 <h1 class="page-title" id="topbar-title">${tx('Play')}</h1>
@@ -724,7 +735,6 @@ function mountShell(): void {
         </div>
       </div>
 
-      ${actionbar()}
       <div class="update-banner" id="update-progress" role="status" hidden></div>
     </div>
 
@@ -759,6 +769,8 @@ function mountShell(): void {
   app.onkeydown = event => {
     if ((event.target as Element).closest('#update-menu, #rail-update-btn, #update-banner, [data-action="previous-versions"]')) guardRepeat(event)
   }
+  void loadCover()
+  void refreshStats()
 }
 
 async function changeLanguage(value: string): Promise<void> {

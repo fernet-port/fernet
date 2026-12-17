@@ -6,9 +6,24 @@ import { playWhenDone, shadersReady } from './preparation'
 import { el, formatDuration, isBusyProcess, tx } from './render'
 import { state } from './state'
 import { esc } from './ui'
+import { toolsHtml } from './library'
 
 function actionbar(): string {
   return `<footer class="actionbar">
+    <div class="launch-group">
+      <button type="button" class="btn primary btn-launch" id="topbar-launch" data-action="topbar-launch" disabled>
+        ${icons.play}<span>${tx('Play')}</span>
+      </button>
+      <button type="button" class="btn primary" id="launch-more" popovertarget="launch-menu" aria-label="${tx('More launch options')}" title="${tx('More launch options')}">${icons.chevron}</button>
+      <div class="action-menu" popover id="launch-menu" role="group" aria-label="${tx('More launch options')}">
+        <button type="button" data-process="play">${icons.play}<span id="launch-now">${tx('Play now (may stutter)')}</span></button>
+        <button type="button" data-action="prepare-play" id="prepare-play">${icons.shaders}${tx('Prepare & play')}</button>
+        <button type="button" data-process="shaders">${icons.shaders}${tx('Prepare shaders only')}</button>
+        <button type="button" data-jump-settings="game">${icons.settings}${tx('Launch options')}</button>
+        <button type="button" data-tab="Mods">${icons.mods}${tx('Mods')}</button>
+      </div>
+    </div>
+    <div class="fx-stats" id="fx-stats"></div>
     <div class="fx-foot-idle" aria-hidden="true"><strong>Grand Theft Auto VI</strong><span>Listo cuando quieras</span></div>
     <button type="button" class="foot-status" id="foot-status" data-action="rail-status" title="${tx('Show details')}" hidden>
       <span class="dot" id="rail-status-dot"></span>
@@ -23,19 +38,7 @@ function actionbar(): string {
     <label id="play-after-label" hidden>
       <input type="checkbox" id="play-after">${tx('Play when done')}
     </label>
-    <div class="launch-group">
-      <button type="button" class="btn primary btn-launch" id="topbar-launch" data-action="topbar-launch" disabled>
-        ${icons.play}<span>${tx('Play')}</span>
-      </button>
-      <button type="button" class="btn primary" id="launch-more" popovertarget="launch-menu" aria-label="${tx('More launch options')}" title="${tx('More launch options')}">${icons.chevron}</button>
-      <div class="action-menu" popover id="launch-menu" role="group" aria-label="${tx('More launch options')}">
-        <button type="button" data-process="play">${icons.play}<span id="launch-now">${tx('Play now (may stutter)')}</span></button>
-        <button type="button" data-action="prepare-play" id="prepare-play">${icons.shaders}${tx('Prepare & play')}</button>
-        <button type="button" data-process="shaders">${icons.shaders}${tx('Prepare shaders only')}</button>
-        <button type="button" data-jump-settings="game">${icons.settings}${tx('Launch options')}</button>
-        <button type="button" data-tab="Mods">${icons.mods}${tx('Mods')}</button>
-      </div>
-    </div>
+    ${toolsHtml()}
   </footer>`
 }
 

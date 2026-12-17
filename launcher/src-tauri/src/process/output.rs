@@ -40,6 +40,8 @@ pub(crate) struct Output {
     pub(super) log: File,
     pub(super) status: Status,
     pub(super) history: Arc<Mutex<crate::diagnostics::History>>,
+    /// FERNET: the play session's time and frame rate (`crate::play_stats`).
+    pub(super) tracker: Option<crate::play_stats::Tracker>,
 }
 
 impl Output {
@@ -51,6 +53,9 @@ impl Output {
     pub(super) fn lines(&mut self, lines: &[Line]) {
         for line in lines {
             let _ = writeln!(self.log, "[{}] {}", line.source, line.text);
+            if let Some(tracker) = self.tracker.as_mut() {
+                tracker.line(&line.text);
+            }
         }
         let events: Vec<_> = lines
             .iter()

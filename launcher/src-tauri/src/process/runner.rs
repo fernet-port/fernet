@@ -141,7 +141,9 @@ impl Runner {
             log,
             history: self.history.clone(),
             status: Status::starting(kind),
+            tracker: (kind == Kind::Play).then(crate::play_stats::Tracker::new),
         };
+        let stats_dir = base.to_path_buf();
         let runner = self.clone();
         output.message(format!("Starting {}", kind.label()));
         thread::spawn(move || {
@@ -151,6 +153,9 @@ impl Runner {
                 config.paths.larp_exe.display()
             ));
             let result = runner.run(&ctx, first, &config, &root, nvidia, &mut output);
+            if let Some(tracker) = output.tracker.take() {
+                tracker.finish(&stats_dir);
+            }
             if kind == Kind::Play
                 && config.launch.auto_minimize
                 && let Some(window) = output.app.get_webview_window("main")

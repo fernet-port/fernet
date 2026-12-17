@@ -28,6 +28,7 @@ import { type LogLine, type ProcessKind } from '../types'
 import { esc } from '../ui'
 import { type Page, views } from '../views'
 import { renderFitHint } from '../vram-fit'
+import { sessionsHtml } from '../library'
 import { firstRunSubtitle, renderFirstRunSetup, showFirstRun, updateFirstRunActions } from './first-run'
 
 function resetLiveMetrics(kind: ProcessKind): void {
@@ -267,20 +268,24 @@ function heroFacts(): string {
   return [gpu, res, upscale, `Perfil ${consoleName}`].filter(Boolean).map(item => `<span>${esc(item)}</span>`).join('')
 }
 
-function renderHero(): string {
-  return `<section class="fx-hero" aria-label="Grand Theft Auto VI">
-    <div class="fx-hero-art" aria-hidden="true"><span></span><span></span><span></span></div>
-    <div class="fx-hero-copy">
-      <span class="fx-eyebrow">Versión Xbox Series · motor FERNET</span>
-      <h2 class="fx-hero-title">Grand Theft Auto VI</h2>
+function renderAside(): string {
+  const hw = state.hardware
+  const vram = hw?.vramBytes ? `${Math.round(hw.vramBytes / 2 ** 30)} GB` : '—'
+  return `<aside class="fx-aside">
+    <section class="fx-card">
+      <h2 class="section-title">Tu PC</h2>
+      <dl class="fx-dl">
+        <div><dt>Placa</dt><dd>${esc(compactGpuName(hw?.gpu) || '—')}</dd></div>
+        <div><dt>Memoria de video</dt><dd>${esc(vram)}</dd></div>
+        <div><dt>Procesador</dt><dd>${hw ? `${hw.logicalCores} hilos` : '—'}</dd></div>
+      </dl>
       <p class="fx-hero-facts" id="fx-hero-facts">${heroFacts()}</p>
-    </div>
-    <div class="fx-hero-actions">
-      <button type="button" class="btn fx-glass" data-action="game-shortcut" title="Crear un acceso directo con el ícono del juego">
-        ${icons.shortcut}<span>Acceso directo</span>
-      </button>
-    </div>
-  </section>`
+    </section>
+    <section class="fx-card">
+      <h2 class="section-title">Tus partidas</h2>
+      <div id="fx-sessions">${sessionsHtml()}</div>
+    </section>
+  </aside>`
 }
 
 function renderPlay(): string {
@@ -288,7 +293,6 @@ function renderPlay(): string {
   // Prepare can run before the data folder is ready for Play.
   return `
     <div class="play-stack">
-      ${!setup ? renderHero() : ''}
       <section id="crash-card" tabindex="-1" aria-labelledby="crash-title" hidden></section>
       ${setup ? renderFirstRunSetup() : ''}
       <div class="update-banner" id="update-banner" role="region" aria-label="${tx('FERNET update')}" hidden></div>
@@ -311,7 +315,8 @@ function renderPlay(): string {
         </dl>
       </div>
 
-      ${!setup ? `<section class="quick-card" aria-label="${tx('Quick graphics settings')}">
+      ${!setup ? `<div class="fx-play-grid">
+        <section class="quick-card" aria-label="${tx('Quick graphics settings')}">
         <div class="section-head">
           <h2 class="section-title">${tx('Graphics')}</h2>
           <span id="settings-sync-pill" class="sync-pill" role="status" hidden></span>
@@ -320,7 +325,9 @@ function renderPlay(): string {
           </button>
         </div>
         <div id="quick-graphics-body">${renderQuickGraphicsInner()}</div>
-      </section>` : ''}
+      </section>
+        ${renderAside()}
+      </div>` : ''}
     </div>`
 }
 
