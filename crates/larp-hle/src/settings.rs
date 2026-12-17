@@ -363,6 +363,27 @@ pub fn bench_set(key: &str, text: &str) -> Result<BenchChange, String> {
     Ok(change)
 }
 
+/// FERNET: the performance test's choice: option `key` takes `text` the way
+/// a choice in the F10 menu does (written to settings.ini, and given to the
+/// title at once or at its frame reset).
+pub fn bench_apply(key: &str, text: &str) -> Result<(), String> {
+    let mut guard = state();
+    let s = guard.as_mut().ok_or("settings not loaded")?;
+    let o = s.opts.iter().position(|o| o.def.key == key).ok_or("unknown option")?;
+    let i = s.opts[o]
+        .def
+        .choices
+        .iter()
+        .position(|c| c.text.eq_ignore_ascii_case(text))
+        .ok_or("no such choice")?;
+    menu::change(s, o, Some(i));
+    if s.opts[o].wanted == Some(i) {
+        Ok(())
+    } else {
+        Err(s.menu.note.take().unwrap_or_else(|| "not saved".into()))
+    }
+}
+
 /// FERNET: the option the benchmark changed goes back to its value.
 pub fn bench_restore(change: &BenchChange) {
     let mut guard = state();

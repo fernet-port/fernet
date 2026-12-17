@@ -404,6 +404,71 @@ fn bench_key(mut keys: Vec<KeyState>) -> Vec<KeyState> {
     keys
 }
 
+/// FERNET: while the performance test's list of savings is up, its keys
+/// (arrows, Space, Enter, Esc; on a pad up, down, A, X, B) move, tick, apply
+/// or leave, and nothing reaches the title or the F10 menu.
+fn bench_choice(pad: PadState, keys: Vec<KeyState>) -> (PadState, Vec<KeyState>) {
+    use crate::fernet_bench::{PICK_APPLY, PICK_DISCARD, PICK_DOWN, PICK_TOGGLE, PICK_UP};
+    static KEYS_HELD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    static PAD_HELD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    // Each key or button and what a press of it does on the list.
+    const KEYS: [(u8, u32); 8] = [
+        (0x26, PICK_UP),      // up arrow
+        (0x28, PICK_DOWN),    // down arrow
+        (0x20, PICK_TOGGLE),  // space
+        (0x25, PICK_TOGGLE),  // left arrow
+        (0x27, PICK_TOGGLE),  // right arrow
+        (0x0D, PICK_APPLY),   // enter
+        (0x1B, PICK_DISCARD), // escape
+        (0x08, PICK_DISCARD), // backspace
+    ];
+    const BUTTONS: [(u32, u32); 5] = [(UP, PICK_UP), (DOWN, PICK_DOWN), (A, PICK_TOGGLE), (X, PICK_APPLY), (B, PICK_DISCARD)];
+    let mut held = 0u32;
+    for (n, (vk, _)) in KEYS.iter().enumerate() {
+        if keys.iter().any(|k| k.virtual_key == *vk) {
+            held |= 1 << n;
+        }
+    }
+    let buttons = pad.buttons;
+    // Presses only: what was not held the last time.
+    let new_keys = held & !KEYS_HELD.swap(held, Ordering::AcqRel);
+    let new_buttons = buttons & !PAD_HELD.swap(buttons, Ordering::AcqRel);
+    // Keys and buttons still down from the list's last press (Esc, Enter, B)
+    // stay away from the title until they are let go: otherwise the title
+    // would take them as a new press (Esc opening its pause menu).
+    static KEYS_KEPT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    static PAD_KEPT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    if !crate::fernet_bench::choosing() {
+        let kept_keys = KEYS_KEPT.fetch_and(held, Ordering::AcqRel) & held;
+        let kept_pad = PAD_KEPT.fetch_and(buttons, Ordering::AcqRel) & buttons;
+        if kept_keys == 0 && kept_pad == 0 {
+            return (pad, keys);
+        }
+        let mut pad = pad;
+        pad.buttons &= !kept_pad;
+        let keys = keys
+            .into_iter()
+            .filter(|k| !KEYS.iter().enumerate().any(|(n, (vk, _))| kept_keys & (1 << n) != 0 && k.virtual_key == *vk))
+            .collect();
+        return (pad, keys);
+    }
+    KEYS_KEPT.store(held, Ordering::Release);
+    PAD_KEPT.store(buttons, Ordering::Release);
+    let mut act = 0;
+    for (n, (_, what)) in KEYS.iter().enumerate() {
+        if new_keys & (1 << n) != 0 {
+            act |= what;
+        }
+    }
+    for (button, what) in BUTTONS {
+        if new_buttons & button != 0 {
+            act |= what;
+        }
+    }
+    crate::fernet_bench::choice_input(act);
+    (PadState::default(), Vec::new())
+}
+
 /// The performance advisor's key (`larp_gpu::overlay::advisor::hotkey`):
 /// a press dismisses the alert shown for the rest of the session, or with
 /// `perf_alerts = always` hides and shows the limiter bar. F11, because F8
@@ -422,7 +487,8 @@ fn hotkeys_and_menu(
     back: crate::settings::BackPads,
     chord: bool,
 ) -> (PadState, Vec<KeyState>) {
-    let (pad, keys) = menu_input(pad, bench_key(perf_key(keys)), back, chord);
+    let (pad, keys) = bench_choice(pad, bench_key(perf_key(keys)));
+    let (pad, keys) = menu_input(pad, keys, back, chord);
     (pad, alert_key(keys))
 }
 

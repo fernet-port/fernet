@@ -4,16 +4,47 @@
 //! settings as they are just before and just after, and gives every option
 //! its value back. The log gets one `fernet-bench` line per option and a
 //! summary; the top of the picture shows the progress and the best savings.
-use std::sync::atomic::{AtomicBool, Ordering};
+//! Then the player picks which of the clear savings to keep (arrows, Space,
+//! Enter, Esc; on a pad A, X, B): those are saved to settings.ini and given
+//! to the title the way the F10 menu does it.
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use larp_gpu::overlay::{self, Band, Panel, Row, Span, Tone};
 
-use crate::settings::{BenchChange, bench_restore, bench_set};
+use crate::settings::{BenchChange, bench_apply, bench_restore, bench_set};
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static STOP: AtomicBool = AtomicBool::new(false);
+/// The list of savings to keep is up, and takes the keys.
+static CHOOSING: AtomicBool = AtomicBool::new(false);
+/// Presses on the list not yet read (`PICK_*`).
+static ACTIONS: AtomicU32 = AtomicU32::new(0);
+
+pub const PICK_UP: u32 = 1;
+pub const PICK_DOWN: u32 = 2;
+pub const PICK_TOGGLE: u32 = 4;
+pub const PICK_APPLY: u32 = 8;
+pub const PICK_DISCARD: u32 = 16;
+
+/// Whether the list of savings is up; it takes every key and button then.
+pub fn choosing() -> bool {
+    CHOOSING.load(Ordering::Acquire)
+}
+
+/// Presses on the list (`PICK_*`), from the input hooks.
+pub fn choice_input(act: u32) {
+    if act != 0 && choosing() {
+        ACTIONS.fetch_or(act, Ordering::AcqRel);
+    }
+}
+
+/// Whether a measurement can be trusted: the card was the limit (busy) while
+/// the option was changed, or its share is unknown.
+fn card_bound(busy: f32) -> bool {
+    busy.is_nan() || busy >= 70.0
+}
 
 /// Each option and the cheaper value tried. Options already at that value
 /// are left out.
@@ -110,10 +141,25 @@ fn measure() -> Option<(f64, f32)> {
 
 struct BenchResult {
     label: &'static str,
+    key: &'static str,
+    to: &'static str,
     change: String,
     saved_ms: f64,
     spread_ms: f64,
     base_ms: f64,
+    busy: f32,
+}
+
+impl BenchResult {
+    fn fps(&self) -> f64 {
+        1000.0 / (self.base_ms - self.saved_ms) - 1000.0 / self.base_ms
+    }
+
+    /// A saving larger than what the frame time moves by itself, measured
+    /// with the card as the limit.
+    fn clear(&self) -> bool {
+        self.saved_ms > self.spread_ms.max(0.2) && card_bound(self.busy)
+    }
 }
 
 fn run() {
@@ -161,10 +207,13 @@ fn run() {
         );
         results.push(BenchResult {
             label,
+            key,
+            to: text,
             change: format!("{} {} -> {}", change.key, change.from, change.to),
             saved_ms: saved,
             spread_ms: (base - after).abs() / 2.0,
             base_ms,
+            busy,
         });
         base = after;
     }
@@ -175,26 +224,146 @@ fn finish(mut results: Vec<BenchResult>, stopped: bool) {
     results.sort_by(|a, b| b.saved_ms.total_cmp(&a.saved_ms));
     println!("fernet-bench   {}: {} opciones medidas", if stopped { "cancelada" } else { "terminada" }, results.len());
     for r in &results {
-        let fps = 1000.0 / (r.base_ms - r.saved_ms) - 1000.0 / r.base_ms;
-        println!("fernet-bench   resumen {:+.2} ms ({fps:+.1} fps, +-{:.2})  {}", -r.saved_ms, r.spread_ms, r.change);
+        println!(
+            "fernet-bench   resumen {:+.2} ms ({:+.1} fps, +-{:.2}, placa {:.0}%{})  {}",
+            -r.saved_ms,
+            r.fps(),
+            r.spread_ms,
+            r.busy,
+            if r.clear() { "" } else { ", no se recomienda" },
+            r.change
+        );
     }
-    let mut lines = vec![row(
-        if stopped { "FERNET - prueba cancelada" } else { "FERNET - prueba terminada" },
-        Tone::Heading,
-    )];
-    for r in results.iter().filter(|r| r.saved_ms > r.spread_ms.max(0.2)).take(8) {
-        let fps = 1000.0 / (r.base_ms - r.saved_ms) - 1000.0 / r.base_ms;
-        lines.push(row(format!("+{fps:.1} fps  {}", r.label), Tone::Value));
-    }
-    if lines.len() == 1 {
-        lines.push(row("Nada ahorro tiempo de forma clara.", Tone::Dim));
-    }
-    lines.push(row("Todo quedo como estaba. Resultado en el log.", Tone::Dim));
-    show(lines);
-    // Leave the summary up for a while, unless a new test starts.
-    let end = Instant::now() + Duration::from_secs(30);
-    while Instant::now() < end && !(RUNNING.load(Ordering::Acquire) && STOP.load(Ordering::Acquire)) {
-        thread::sleep(Duration::from_millis(200));
+    let heading = if stopped { "FERNET - prueba cancelada" } else { "FERNET - prueba terminada" };
+    let picks: Vec<Pick> = results
+        .iter()
+        .filter(|r| r.clear())
+        .take(8)
+        .map(|r| Pick { label: r.label, key: r.key, to: r.to, fps: r.fps(), saved_ms: r.saved_ms, base_ms: r.base_ms, on: true })
+        .collect();
+    STOP.store(false, Ordering::Release);
+    let closing = if picks.is_empty() {
+        vec![
+            row(heading, Tone::Heading),
+            row("Nada ahorro tiempo de forma clara.", Tone::Dim),
+            row("Todo quedo como estaba. Resultado en el log.", Tone::Dim),
+        ]
+    } else {
+        choose(heading, picks)
+    };
+    show(closing);
+    // Leave the last word up for a while, unless a new test starts.
+    let end = Instant::now() + Duration::from_secs(8);
+    while Instant::now() < end && !STOP.load(Ordering::Acquire) {
+        thread::sleep(Duration::from_millis(100));
     }
     overlay::hide_note();
+}
+
+/// One of the clear savings, and whether it is ticked.
+struct Pick {
+    label: &'static str,
+    key: &'static str,
+    to: &'static str,
+    fps: f64,
+    saved_ms: f64,
+    base_ms: f64,
+    on: bool,
+}
+
+/// How long the list waits for an answer before leaving everything as it was.
+const CHOICE_TIMEOUT: Duration = Duration::from_secs(120);
+
+fn choice_panel(heading: &str, picks: &[Pick], cursor: usize) -> Vec<Row> {
+    let mut lines = vec![
+        Row { band: Band::Title, spans: vec![Span { column: 1, text: heading.into(), tone: Tone::Heading }] },
+        row("Marca lo que quieras dejar puesto:", Tone::Text),
+    ];
+    for (i, p) in picks.iter().enumerate() {
+        lines.push(Row {
+            band: if i == cursor { Band::Selected } else { Band::Plain },
+            spans: vec![
+                Span { column: 1, text: if p.on { "[x]".into() } else { "[ ]".into() }, tone: Tone::Value },
+                Span {
+                    column: 5,
+                    text: format!("+{:.1} fps", p.fps),
+                    tone: if p.on { Tone::Now } else { Tone::Dim },
+                },
+                Span { column: 16, text: p.label.into(), tone: if p.on { Tone::Text } else { Tone::Dim } },
+            ],
+        });
+    }
+    // Savings add up in milliseconds a frame, at best.
+    let base = picks.first().map_or(0.0, |p| p.base_ms);
+    let saved: f64 = picks.iter().filter(|p| p.on).map(|p| p.saved_ms).sum();
+    lines.push(Row { band: Band::Rule, spans: Vec::new() });
+    if saved > 0.0 && base - saved > 1.0 {
+        let total = 1000.0 / (base - saved) - 1000.0 / base;
+        lines.push(row(format!("Todo junto: hasta +{total:.0} fps (aprox.)"), Tone::Dim));
+    }
+    lines.push(row("Flechas: mover   Espacio: marcar", Tone::Dim));
+    lines.push(row("Enter: aplicar   Esc: dejar todo como estaba", Tone::Dim));
+    lines.push(row("Mando: A marca, X aplica, B sale", Tone::Dim));
+    lines
+}
+
+/// Shows the list until the player answers; returns the closing panel.
+fn choose(heading: &str, mut picks: Vec<Pick>) -> Vec<Row> {
+    ACTIONS.store(0, Ordering::Release);
+    CHOOSING.store(true, Ordering::Release);
+    let mut cursor = 0;
+    let end = Instant::now() + CHOICE_TIMEOUT;
+    let apply = loop {
+        show(choice_panel(heading, &picks, cursor));
+        let act = loop {
+            let act = ACTIONS.swap(0, Ordering::AcqRel);
+            if act != 0 || STOP.load(Ordering::Acquire) || Instant::now() >= end {
+                break act;
+            }
+            thread::sleep(Duration::from_millis(30));
+        };
+        if STOP.swap(false, Ordering::AcqRel) || Instant::now() >= end || act & PICK_DISCARD != 0 {
+            break false;
+        }
+        if act & PICK_APPLY != 0 {
+            break true;
+        }
+        if act & PICK_UP != 0 {
+            cursor = (cursor + picks.len() - 1) % picks.len();
+        }
+        if act & PICK_DOWN != 0 {
+            cursor = (cursor + 1) % picks.len();
+        }
+        if act & PICK_TOGGLE != 0 {
+            picks[cursor].on = !picks[cursor].on;
+        }
+    };
+    CHOOSING.store(false, Ordering::Release);
+    if !apply {
+        println!("fernet-bench   eleccion: no se aplico nada");
+        return vec![
+            row(heading, Tone::Heading),
+            row("No se aplico nada: todo quedo como estaba.", Tone::Dim),
+        ];
+    }
+    let mut lines = vec![row("FERNET - ajustes aplicados", Tone::Heading)];
+    let mut done = 0;
+    for p in picks.iter().filter(|p| p.on) {
+        match bench_apply(p.key, p.to) {
+            Ok(()) => {
+                done += 1;
+                println!("fernet-bench   aplicado {} -> {}", p.key, p.to);
+                lines.push(row(format!("OK  {}", p.label), Tone::Now));
+            }
+            Err(why) => {
+                println!("fernet-bench   no se aplico {} -> {}: {why}", p.key, p.to);
+                lines.push(row(format!("No se pudo: {}", p.label), Tone::Later));
+            }
+        }
+    }
+    lines.push(row(
+        if done == 0 { "No se guardo nada." } else { "Guardado en settings.ini (F10 los muestra)." },
+        Tone::Dim,
+    ));
+    lines
 }
