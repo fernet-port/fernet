@@ -6,6 +6,7 @@ mod config;
 mod cpu;
 mod diagnostics;
 mod first_run;
+mod game_shortcut;
 mod hardware;
 mod instance;
 mod mods;
@@ -500,9 +501,6 @@ async fn install_update(
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("sdk-license", "https://learn.microsoft.com/legal/windows-sdk/license"),
     ("releases", "https://github.com/skuza-oss/vodka/releases"),
-    ("report-issue", diagnostics::ISSUE_URL),
-    ("fluxer", "https://fluxer.gg/KWtkSeP9"),
-    ("kofi", "https://ko-fi.com/skuza"),
     ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
 ];
@@ -704,6 +702,8 @@ fn main() {
             first_run::inspect_game_dir,
             save_config,
             shortcut::create_desktop_shortcut,
+            game_shortcut::create_game_shortcut,
+            game_shortcut::find_game_icon,
             shortcut::remove_desktop_shortcut,
             load_settings,
             save_settings,

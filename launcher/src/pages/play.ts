@@ -249,7 +249,38 @@ function renderQuickGraphicsInner(): string {
 function updateQuickGraphics(): void {
   const host = el('quick-graphics-body')
   if (host) replaceContent(host, renderQuickGraphicsInner())
+  const facts = el('fx-hero-facts')
+  if (facts) facts.innerHTML = heroFacts()
   views.updateChrome()
+}
+
+const UPSCALERS: Record<string, string> = { dlss: 'DLSS', fsr: 'FSR', xess: 'XeSS', off: 'Sin reescalado' }
+const MODES: Record<string, string> = { native: 'Nativo', 'ultra quality': 'Ultra calidad', quality: 'Calidad', balanced: 'Equilibrado', performance: 'Rendimiento', 'ultra performance': 'Ultra rendimiento' }
+
+function heroFacts(): string {
+  const gpu = compactGpuName(state.hardware?.gpu)
+  const res = state.config.launch.resolution === 'default' ? 'Resolución del juego' : state.config.launch.resolution.replace('x', '×')
+  const up = settingValue('upscaler')
+  const mode = settingValue('upscaler_mode')
+  const upscale = up === 'off' ? UPSCALERS.off : `${UPSCALERS[up] ?? up.toUpperCase()} ${MODES[mode] ?? mode}`
+  const consoleName = state.config.launch.console === 'series-x' ? 'Series X' : 'Series S'
+  return [gpu, res, upscale, `Perfil ${consoleName}`].filter(Boolean).map(item => `<span>${esc(item)}</span>`).join('')
+}
+
+function renderHero(): string {
+  return `<section class="fx-hero" aria-label="Grand Theft Auto VI">
+    <div class="fx-hero-art" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="fx-hero-copy">
+      <span class="fx-eyebrow">Versión Xbox Series · motor FERNET</span>
+      <h2 class="fx-hero-title">Grand Theft Auto VI</h2>
+      <p class="fx-hero-facts" id="fx-hero-facts">${heroFacts()}</p>
+    </div>
+    <div class="fx-hero-actions">
+      <button type="button" class="btn fx-glass" data-action="game-shortcut" title="Crear un acceso directo con el ícono del juego">
+        ${icons.shortcut}<span>Acceso directo</span>
+      </button>
+    </div>
+  </section>`
 }
 
 function renderPlay(): string {
@@ -257,6 +288,7 @@ function renderPlay(): string {
   // Prepare can run before the data folder is ready for Play.
   return `
     <div class="play-stack">
+      ${!setup ? renderHero() : ''}
       <section id="crash-card" tabindex="-1" aria-labelledby="crash-title" hidden></section>
       ${setup ? renderFirstRunSetup() : ''}
       <div class="update-banner" id="update-banner" role="region" aria-label="${tx('FERNET update')}" hidden></div>

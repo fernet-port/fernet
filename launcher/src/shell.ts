@@ -3,6 +3,7 @@ import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip
 import { applyGraphicsPreset } from './graphics-presets'
 import { handleFitAction } from './vram-fit'
 import { setPlayWhenDone } from './preparation'
+import { openGameShortcut } from './game-shortcut'
 import { checkForUpdates, dismissUpdate, drawUpdateUi, guardRepeat, showPreviousVersions, showUpdate, updateLocksClose, updateMenu } from './updates'
 import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
@@ -329,6 +330,7 @@ function renderPane(): void {
   if (!canvas || !pane) return
 
   canvas.classList.toggle('is-console', state.tab === 'Logs')
+  document.getElementById('app-frame')?.setAttribute('data-tab', state.tab)
   pane.setAttribute('aria-labelledby', 'tab-' + state.tab)
 
   const { page } = pages[state.tab]
@@ -610,6 +612,9 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'open-link':
       await invoke<void>('open_link', { name: triggerBtn?.dataset.link ?? '' })
       break
+    case 'game-shortcut':
+      await openGameShortcut()
+      break
     case 'setup-recheck':
     case 'setup-pagefile':
     case 'setup-fix':
@@ -668,50 +673,40 @@ async function syncWindowMaxState(): Promise<void> {
 function mountShell(): void {
   state.tab = normalizeTab(state.tab)
   app.innerHTML = `
-    <div class="app-frame" id="app-frame">
-      <div class="titlebar" data-tauri-drag-region>
-        <div class="win-controls" role="group" aria-label="${tx('Window controls')}">
-          <button type="button" class="win-btn" data-action="win-min" title="${tx('Minimize')}" aria-label="${tx('Minimize window')}">${icons.winMin}</button>
-          <button type="button" class="win-btn" id="win-max-btn" data-action="win-max" title="${tx('Maximize')}" aria-label="${tx('Maximize window')}">${icons.winMax}</button>
-          <button type="button" class="win-btn close" data-action="win-close" title="${tx('Close')}" aria-label="${tx('Close window')}">${icons.winClose}</button>
+    <div class="app-frame fx" id="app-frame">
+      <header class="rail fx-top" data-tauri-drag-region aria-label="${tx('Launcher navigation')}">
+        <div class="fx-brand" data-tauri-drag-region aria-label="FERNET">
+          <span class="fx-logo">${icons.bottle}</span>
+          <span class="fx-brand-text" data-tauri-drag-region>
+            <span class="fx-brand-name" data-tauri-drag-region>FERNET</span>
+            <span class="fx-brand-sub" data-tauri-drag-region>para GTA VI</span>
+          </span>
         </div>
-      </div>
+        <nav class="rail-nav fx-nav" role="tablist" aria-orientation="horizontal" aria-label="${tx('Primary views')}">
+          ${Object.entries(pages).map(
+            ([id, item]) => `
+            <button type="button" class="nav-item" id="tab-${id}" role="tab"
+              data-tab="${id}" title="${tx(item.label)}" aria-controls="pane" aria-selected="${id === state.tab}">
+              ${item.icon}
+              <span class="nav-label">${tx(item.label)}</span>
+              <span class="nav-meta">
+                ${id === 'System' ? '<span class="nav-pill" id="nav-badge-system" aria-hidden="true" hidden>0</span>' : ''}
+                ${id === 'Logs' ? '<span class="dot live" id="nav-dot-console" hidden></span>' : ''}
+              </span>
+            </button>`,
+          ).join('')}
+        </nav>
+        <div class="fx-top-right" data-tauri-drag-region>
+          ${updateMenu()}
+          <div class="win-controls" role="group" aria-label="${tx('Window controls')}">
+            <button type="button" class="win-btn" data-action="win-min" title="${tx('Minimize')}" aria-label="${tx('Minimize window')}">${icons.winMin}</button>
+            <button type="button" class="win-btn" id="win-max-btn" data-action="win-max" title="${tx('Maximize')}" aria-label="${tx('Maximize window')}">${icons.winMax}</button>
+            <button type="button" class="win-btn close" data-action="win-close" title="${tx('Close')}" aria-label="${tx('Close window')}">${icons.winClose}</button>
+          </div>
+        </div>
+      </header>
 
       <div class="shell">
-        <aside class="rail" aria-label="${tx('Launcher navigation')}">
-          <div class="wordmark" data-tauri-drag-region aria-label="FERNET, basado en VODKA">
-            <span class="wordmark-name" data-tauri-drag-region>FERNET</span>
-            <span class="wordmark-by" data-tauri-drag-region>basado en VODKA</span>
-          </div>
-          <nav class="rail-nav" role="tablist" aria-orientation="vertical" aria-label="${tx('Primary views')}">
-            ${Object.entries(pages).map(
-              ([id, item]) => `
-              <button type="button" class="nav-item" id="tab-${id}" role="tab"
-                data-tab="${id}" title="${tx(item.label)}" aria-controls="pane" aria-selected="${id === state.tab}">
-                ${item.icon}
-                <span class="nav-label">${tx(item.label)}</span>
-                <span class="nav-meta">
-                  ${id === 'System' ? '<span class="nav-pill" id="nav-badge-system" aria-hidden="true" hidden>0</span>' : ''}
-                  ${id === 'Logs' ? '<span class="dot live" id="nav-dot-console" hidden></span>' : ''}
-                </span>
-              </button>`,
-            ).join('')}
-          </nav>
-          <div class="rail-footer">
-            <div class="rail-links">
-              <button type="button" class="rail-link fluxer" data-action="open-link" data-link="fluxer" title="${tx('Join the FERNET server on Fluxer')}">
-                <span class="rail-link-icon">${icons.fluxer}</span>
-                <span class="rail-link-text"><strong>${tx('Join Fluxer')}</strong><small>${tx('FERNET community')}</small></span>
-              </button>
-              <button type="button" class="rail-link kofi" data-action="open-link" data-link="kofi" title="${tx('Support FERNET on Ko-fi')}">
-                <span class="rail-link-icon">${icons.kofi}</span>
-                <span class="rail-link-text"><strong>${tx('Support FERNET')}</strong><small>${tx('Buy me a Ko-fi')}</small></span>
-              </button>
-            </div>
-            ${updateMenu()}
-          </div>
-        </aside>
-
         <div class="workspace">
           <main class="canvas" id="canvas">
             <div class="canvas-inner">
