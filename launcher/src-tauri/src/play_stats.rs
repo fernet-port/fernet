@@ -49,11 +49,22 @@ pub struct Tracker {
     ram_sum: f64,
     vram_sum: f64,
     mem_n: u32,
+    /// FERNET: the Discord status of the session, cleared when it ends.
+    presence: Option<crate::discord::Presence>,
 }
 
 impl Tracker {
-    pub fn new() -> Self {
-        Self { started: SystemTime::now(), clock: Instant::now(), fps_sum: 0.0, fps_n: 0, ram_sum: 0.0, vram_sum: 0.0, mem_n: 0 }
+    pub fn new(presence: Option<crate::discord::Presence>) -> Self {
+        Self {
+            started: SystemTime::now(),
+            clock: Instant::now(),
+            fps_sum: 0.0,
+            fps_n: 0,
+            ram_sum: 0.0,
+            vram_sum: 0.0,
+            mem_n: 0,
+            presence,
+        }
     }
 
     /// The core's frame line every few seconds: `N fps, ... D draws/frame`.
@@ -69,6 +80,9 @@ impl Tracker {
                 self.ram_sum += ram;
                 self.vram_sum += card;
                 self.mem_n += 1;
+                if let Some(presence) = &self.presence {
+                    presence.card_mb(card);
+                }
             }
             return;
         }
@@ -84,6 +98,9 @@ impl Tracker {
         if draws >= 500.0 && fps.is_finite() && fps > 0.0 {
             self.fps_sum += fps;
             self.fps_n += 1;
+            if let Some(presence) = &self.presence {
+                presence.fps(fps);
+            }
         }
     }
 
@@ -224,7 +241,7 @@ fn base64_matches_the_standard() {
 
 #[test]
 fn the_tracker_counts_world_frames_only() {
-    let mut t = Tracker::new();
+    let mut t = Tracker::new(None);
     t.line("[stderr] 2026-12-16T23:34:26Z  INFO larp_gpu::host: 26.3 fps, 38.0 ms/frame (11.2 ms preparing: copies 0.2 ms 1.5 MB; 1.4 ms on the GPU; 0.1 ms copying back 0.0 MB), 6435 draws/frame; dropped");
     t.line("[stderr] 2026-12-16T23:34:20Z  INFO larp_gpu::host: 60.0 fps, 16.7 ms/frame (0.3 ms preparing: copies 0.0 ms 0.0 MB; 0.0 ms on the GPU; 0.0 ms copying back 0.0 MB), 1 draws/frame; dropped");
     assert_eq!(t.fps_n, 1);

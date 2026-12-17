@@ -700,6 +700,8 @@ export default {
   "Heat haze": "Distorsión por calor",
   "Height-map shadow quality": "Calidad de sombras del mapa de alturas",
   "Hide compilation progress": "Ocultar progreso de compilación",
+  "Discord status": "Estado en Discord",
+  "Shows on Discord that you are playing, with your card, frame rate and play time.": "Muestra en Discord que estás jugando, con tu placa, los fps y el tiempo de juego.",
   "Hides the progress bar. Compilation continues in the background.": "Oculta la barra de progreso. La compilación continúa en segundo plano.",
   "High": "Alto",
   "High-detail vehicles": "Vehículos con alto nivel de detalle",

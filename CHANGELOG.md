@@ -3,6 +3,13 @@
 FERNET es un fork de VODKA 0.7.6. Debajo de las versiones de FERNET sigue,
 sin cambios, el historial de VODKA.
 
+## 0.6.1 - Estado en Discord
+
+**Se instala sola** desde el launcher 0.6.0. Como el motor se vuelve a compilar, el juego prepara los shaders una vez.
+
+- **"Jugando a Grand Theft Auto VI | Fernet" en Discord (`discord.rs`):** mientras dura la partida, el launcher le avisa a Discord (por su canal local, sin pasar por internet) que estás jugando. Primera línea: **fps y resolución** (`35 fps · 1080p`, "Cargando" hasta que aparece el mundo); segunda: **tu placa y la VRAM en uso** (`GeForce RTX 2060 · 10,4 GB de VRAM`); más el tiempo jugado, el logo y un botón **GitHub** a las versiones de FERNET. Se actualiza cada 15 s como mucho. Si Discord se abre después, lo encuentra solo; al cerrar el juego el estado se borra.
+- **Se puede apagar** en Ajustes → Juego → **Estado en Discord**.
+
 ## 0.6.0 - Primera versión pública: prueba F12 que aplica ajustes, overlay de vidrio, launcher biblioteca y actualizaciones automáticas
 
 **Si venís de una versión de prueba anterior:** reemplazá la carpeta o dejá que el launcher se actualice. Tus partidas, tu `settings.ini`, la portada y el logo no se tocan. Como el motor es nuevo, el juego **vuelve a preparar los shaders una vez** (el cartel "Compiling pipelines" aparece un rato).

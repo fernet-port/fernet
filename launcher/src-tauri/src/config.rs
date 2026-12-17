@@ -95,6 +95,8 @@ pub struct LaunchOptions {
     pub lazy_pipelines: bool,
     pub prepare_mode: String,
     pub perf_overlay: bool,
+    /// FERNET: Discord shows "Playing ..." with the fps and the time played.
+    pub discord_presence: bool,
     pub hide_pipeline_banner: bool,
     pub auto_minimize: bool,
     pub game_language: String,
@@ -137,6 +139,7 @@ impl Default for LaunchOptions {
             lazy_pipelines: false,
             prepare_mode: "full".into(),
             perf_overlay: false,
+            discord_presence: true,
             hide_pipeline_banner: false,
             auto_minimize: true,
             game_language: "auto".into(),

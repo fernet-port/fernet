@@ -6,6 +6,7 @@ mod config;
 mod cpu;
 mod diagnostics;
 mod first_run;
+mod discord;
 mod game_shortcut;
 mod play_stats;
 mod hardware;

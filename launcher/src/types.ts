@@ -52,6 +52,7 @@ export interface LaunchOptions {
   lazyPipelines: boolean
   prepareMode: 'full' | 'balanced' | 'fast'
   perfOverlay: boolean
+  discordPresence: boolean
   hidePipelineBanner: boolean
   autoMinimize: boolean
   gameLanguage: string
