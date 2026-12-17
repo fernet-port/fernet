@@ -5,6 +5,7 @@ import defaultCover from './assets/portada-fernet.jpg'
 import { setNotice } from './feedback'
 import { state } from './state'
 import { esc } from './ui'
+import { currentFit } from './vram-fit'
 
 interface PlayStats {
   totalSeconds: number
@@ -13,6 +14,8 @@ interface PlayStats {
   lastSeconds: number
   lastAvgFps: number | null
   bestAvgFps: number | null
+  lastAvgRamMb: number | null
+  lastAvgVramMb: number | null
 }
 
 let stats: PlayStats | null = null
@@ -48,8 +51,36 @@ function lastSession(start: number | null): string {
   return date.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })
 }
 
-function stat(icon: string, label: string, value: string, extra = ''): string {
-  return `<div class="fx-stat">${icon}<div><span class="fx-stat-label">${esc(label)}</span><span class="fx-stat-value${extra}">${esc(value)}</span></div></div>`
+function stat(icon: string, label: string, value: string, extra = '', title = ''): string {
+  return `<div class="fx-stat"${title ? ` title="${esc(title)}"` : ''}>${icon}<div><span class="fx-stat-label">${esc(label)}</span><span class="fx-stat-value${extra}">${esc(value)}</span></div></div>`
+}
+
+const gb = (value: number): string => value.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+
+/** VRAM the launcher estimates for the current settings, in GB, if known. */
+function vramEstimate(): number | null {
+  try {
+    const fit = currentFit()
+    return fit.estimated_gb > 0 ? fit.estimated_gb : null
+  } catch {
+    return null
+  }
+}
+
+/** RAM: the last session's average. VRAM: the estimate for these settings,
+ *  else the last session's average. */
+function memory(): { ram: number | null; vram: number | null; title: string } {
+  const s = stats
+  const ram = s?.lastAvgRamMb ? s.lastAvgRamMb / 1024 : null
+  const measured = s?.lastAvgVramMb ? s.lastAvgVramMb / 1024 : null
+  const estimate = vramEstimate()
+  const vram = estimate ?? measured
+  const parts = [
+    ram != null ? `RAM: ${gb(ram)} GB de promedio en tu última partida.` : 'RAM: se mide en tu próxima partida.',
+    estimate != null ? `VRAM: ${gb(estimate)} GB estimados con estos ajustes.` : '',
+    measured != null ? `En tu última partida la VRAM promedió ${gb(measured)} GB.` : '',
+  ]
+  return { ram, vram, title: parts.filter(Boolean).join(' ') }
 }
 
 /** The stats beside the Play button (cheap: called with every chrome update). */
@@ -63,7 +94,11 @@ export function drawStats(): void {
     stat(libIcons.calendar, 'Última sesión', playing ? 'Jugando ahora' : lastSession(s?.lastStart ?? null), playing ? ' is-live' : ''),
     stat(libIcons.clock, 'Tiempo de juego', playTime(s?.totalSeconds ?? 0)),
     stat(libIcons.gauge, 'FPS promedio', fps),
-    stat(libIcons.chip, 'Motor FERNET', state.boot?.appVersion ? `v${state.boot.appVersion}` : '—'),
+    (() => {
+      const m = memory()
+      const value = `${m.ram != null ? `${gb(m.ram)} GB` : '—'} · ${m.vram != null ? `${gb(m.vram)} GB` : '—'}`
+      return stat(libIcons.chip, 'RAM · VRAM', value, '', m.title)
+    })(),
   ].join('')
   if (host.dataset.html !== html) {
     host.innerHTML = html
@@ -80,6 +115,20 @@ export async function refreshStats(): Promise<void> {
   drawStats()
   const sessions = document.getElementById('fx-sessions')
   if (sessions) sessions.innerHTML = sessionsHtml()
+  const mem = document.getElementById('fx-memory')
+  if (mem) mem.innerHTML = memoryHtml()
+}
+
+export function memoryHtml(): string {
+  const s = stats
+  const est = vramEstimate()
+  const hwVram = state.hardware?.vramBytes ? state.hardware.vramBytes / 2 ** 30 : null
+  const row = (label: string, value: string) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`
+  return `<dl class="fx-dl">
+    ${row('RAM promedio', s?.lastAvgRamMb ? `${gb(s.lastAvgRamMb / 1024)} GB` : '—')}
+    ${row('VRAM promedio', s?.lastAvgVramMb ? `${gb(s.lastAvgVramMb / 1024)} GB${hwVram ? ` de ${Math.round(hwVram)}` : ''}` : '—')}
+    ${row('VRAM estimada', est != null ? `${gb(est)} GB` : '—')}
+  </dl>`
 }
 
 export function sessionsHtml(): string {
@@ -153,7 +202,5 @@ export function toolsHtml(): string {
   return `<div class="fx-tools">
     <button type="button" class="fx-icon-btn" data-action="game-shortcut" title="Acceso directo con ícono" aria-label="Acceso directo con ícono">${libIcons.link}</button>
     <button type="button" class="fx-icon-btn" data-action="fx-cover" title="Cambiar portada" aria-label="Cambiar portada">${libIcons.image}</button>
-    <button type="button" class="fx-icon-btn" data-jump-settings="graphics" title="Ajustes" aria-label="Ajustes">${libIcons.gear}</button>
-    <button type="button" class="fx-icon-btn" data-tab="System" title="Sistema" aria-label="Sistema">${libIcons.info}</button>
   </div>`
 }

@@ -28,7 +28,7 @@ import { type LogLine, type ProcessKind } from '../types'
 import { esc } from '../ui'
 import { type Page, views } from '../views'
 import { renderFitHint } from '../vram-fit'
-import { sessionsHtml } from '../library'
+import { memoryHtml, sessionsHtml } from '../library'
 import { firstRunSubtitle, renderFirstRunSetup, showFirstRun, updateFirstRunActions } from './first-run'
 
 function resetLiveMetrics(kind: ProcessKind): void {
@@ -278,8 +278,13 @@ function renderAside(): string {
         <div><dt>Placa</dt><dd>${esc(compactGpuName(hw?.gpu) || '—')}</dd></div>
         <div><dt>Memoria de video</dt><dd>${esc(vram)}</dd></div>
         <div><dt>Procesador</dt><dd>${hw ? `${hw.logicalCores} hilos` : '—'}</dd></div>
+        <div><dt>Motor FERNET</dt><dd>${state.boot?.appVersion ? `v${esc(state.boot.appVersion)}` : '—'}</dd></div>
       </dl>
       <p class="fx-hero-facts" id="fx-hero-facts">${heroFacts()}</p>
+    </section>
+    <section class="fx-card">
+      <h2 class="section-title">Memoria</h2>
+      <div id="fx-memory">${memoryHtml()}</div>
     </section>
     <section class="fx-card">
       <h2 class="section-title">Tus partidas</h2>

@@ -178,8 +178,8 @@ impl SidecarRepair {
         match self {
             Self::Nothing | Self::Restored(_) => None,
             Self::OtherRuntime(runtime) => Some(format!(
-                ". Missing declarations were not restored because the selected vodka.exe is {} and this launcher is build {}. \
-                 Select vodka.exe and shader-replace from the same release as this launcher.",
+                ". Missing declarations were not restored because the selected fernet-motor.exe is {} and this launcher is build {}. \
+                 Select fernet-motor.exe and shader-replace from the same release as this launcher.",
                 runtime.describe(),
                 env!("VODKA_BUILD_ID"),
             )),

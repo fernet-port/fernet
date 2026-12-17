@@ -46,7 +46,7 @@ pub(super) fn unpack(archive_file: File, rollback: Option<&str>) -> Result<Packa
             rel.display()
         );
         remaining -= bytes.len() as u64;
-        if rel == Path::new("vodka.exe")
+        if rel == Path::new("fernet-motor.exe")
             || rel == Path::new("larp.exe")
             || rel == Path::new("vodka-launcher.exe")
         {
@@ -59,7 +59,7 @@ pub(super) fn unpack(archive_file: File, rollback: Option<&str>) -> Result<Packa
         if rel == Path::new("vodka-launcher.exe") {
             launcher_bytes = Some(bytes);
         } else {
-            if rel == Path::new("vodka.exe") {
+            if rel == Path::new("fernet-motor.exe") {
                 installed_vodka_exe = true;
             }
             entries.push((rel, bytes));
@@ -81,7 +81,7 @@ pub(super) fn unpack(archive_file: File, rollback: Option<&str>) -> Result<Packa
     // Replace vodka.exe first so if an external game process holds a lock we abort cleanly
     // before touching shader-replace/ or the launcher executable.
     let core = if installed_vodka_exe {
-        "vodka.exe"
+        "fernet-motor.exe"
     } else {
         "larp.exe"
     };
@@ -411,14 +411,14 @@ impl<'a> Journal<'a> {
 // Read the saved path without Config::load, which may migrate and rewrite it.
 pub(super) fn rollback_root(base: &Path, current: &Path, selected: &Path) -> Result<PathBuf> {
     let core = if selected.as_os_str().is_empty() {
-        current.with_file_name("vodka.exe")
+        current.with_file_name("fernet-motor.exe")
     } else {
         selected.to_owned()
     };
     ensure!(
         core.file_name()
             .is_some_and(|n| n.eq_ignore_ascii_case("vodka.exe")),
-        "Select the FERNET executable (vodka.exe)"
+        "Select the FERNET executable (fernet-motor.exe)"
     );
     crate::config::validate_path("larpExe", &core)?;
     let file = base.join("launcher-config.json");
@@ -439,7 +439,7 @@ pub(super) fn rollback_root(base: &Path, current: &Path, selected: &Path) -> Res
     // With no saved path only the adjacent runner is implied. In particular,
     // losing a previously verified external selection must cancel the install.
     let expected = if saved.as_os_str().is_empty() {
-        current.with_file_name("vodka.exe")
+        current.with_file_name("fernet-motor.exe")
     } else {
         saved
     };

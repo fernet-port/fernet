@@ -16249,10 +16249,13 @@ impl Meter {
             // SAFETY: a window handle and a buffer of that length.
             let n = unsafe { InternalGetWindowText(hwnd, &mut buffer) };
             buffer.truncate(n.max(0) as usize);
-            self.caption = Some(buffer);
+            // FERNET: the game's name instead of its internal one.
+            let _ = buffer;
+            self.caption = Some("Grand Theft Auto VI".encode_utf16().collect());
         }
         let Some(caption) = &self.caption else { return };
-        let text = format!(" | larp {fps:.0} fps {ms:.1} ms/frame {draws:.0} draws/frame");
+        let _ = (ms, draws);
+        let text = format!(" | {fps:.0} fps");
         let mut text: Vec<u16> = caption.iter().copied().chain(text.encode_utf16()).collect();
         text.push(0);
         // Setting the text waits for the window's thread (a title thread,

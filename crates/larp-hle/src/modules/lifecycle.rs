@@ -81,6 +81,9 @@ pub extern "system" fn CreateWindowExW(
         )
     };
     hook(hwnd);
+    if parent.is_null() {
+        dress(hwnd);
+    }
     hwnd
 }
 
@@ -107,6 +110,9 @@ pub extern "system" fn CreateWindowExA(
         )
     };
     hook(hwnd);
+    if parent.is_null() {
+        dress(hwnd);
+    }
     hwnd
 }
 
@@ -149,6 +155,67 @@ fn fit_into(area: &RECT, width: i32, height: i32) -> (i32, i32) {
 }
 
 /// Puts our procedure in front of the title's.
+/// FERNET: the game window's name and icon (title bar and taskbar). The
+/// icon is `iconos\\juego.ico` beside the core, else the first icon in
+/// `iconos`, else the core's own (resource 1).
+fn dress(hwnd: HWND) {
+    use std::os::windows::ffi::OsStrExt;
+    if hwnd.is_null() {
+        return;
+    }
+    let title: Vec<u16> = "Grand Theft Auto VI".encode_utf16().chain(Some(0)).collect();
+    let file = std::env::current_exe().ok().and_then(|exe| {
+        let dir = exe.parent()?.join("iconos");
+        let first = dir.join("juego.ico");
+        if first.is_file() {
+            return Some(first);
+        }
+        let mut found: Vec<_> = std::fs::read_dir(&dir)
+            .ok()?
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("ico")))
+            .collect();
+        found.sort();
+        found.into_iter().next()
+    });
+    let wide: Option<Vec<u16>> = file.map(|p| p.as_os_str().encode_wide().chain(Some(0)).collect());
+    // SAFETY: a window this thread just made; NUL-terminated strings; the
+    // icons stay loaded for the process.
+    unsafe {
+        let _ = wm::SetWindowTextW(hwnd, title.as_ptr());
+        let load = |w: i32, h: i32| match &wide {
+            Some(path) => wm::LoadImageW(
+                std::ptr::null_mut(),
+                path.as_ptr(),
+                wm::IMAGE_ICON,
+                w,
+                h,
+                wm::LR_LOADFROMFILE,
+            ),
+            None => wm::LoadImageW(
+                windows_sys::Win32::System::LibraryLoader::GetModuleHandleW(std::ptr::null()),
+                1usize as PCWSTR,
+                wm::IMAGE_ICON,
+                w,
+                h,
+                wm::LR_DEFAULTCOLOR,
+            ),
+        };
+        let big = load(wm::GetSystemMetrics(wm::SM_CXICON), wm::GetSystemMetrics(wm::SM_CYICON));
+        let small = load(wm::GetSystemMetrics(wm::SM_CXSMICON), wm::GetSystemMetrics(wm::SM_CYSMICON));
+        if !big.is_null() {
+            wm::SendMessageW(hwnd, wm::WM_SETICON, wm::ICON_BIG as usize, big as isize);
+            wm::SetClassLongPtrW(hwnd, wm::GCLP_HICON, big as isize);
+        }
+        if !small.is_null() {
+            wm::SendMessageW(hwnd, wm::WM_SETICON, wm::ICON_SMALL as usize, small as isize);
+            wm::SetClassLongPtrW(hwnd, wm::GCLP_HICONSM, small as isize);
+        }
+        tracing::info!(own_icon = wide.is_some(), "fernet: game window named and given its icon");
+    }
+}
+
 fn hook(hwnd: HWND) {
     if hwnd.is_null() {
         return;

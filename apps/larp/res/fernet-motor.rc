@@ -1,0 +1,31 @@
+// FERNET: icono y datos que Windows muestra del motor (Administrador de tareas, Propiedades).
+#include <winver.h>
+1 ICON "fernet.ico"
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION 0,4,0,0
+ PRODUCTVERSION 0,4,0,0
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0x0L
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+ FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040a04b0"
+    BEGIN
+      VALUE "CompanyName", "FERNET"
+      VALUE "FileDescription", "Grand Theft Auto VI (FERNET)"
+      VALUE "FileVersion", "0.4.0"
+      VALUE "InternalName", "fernet-motor"
+      VALUE "LegalCopyright", "GPL-3.0-or-later. Basado en VODKA."
+      VALUE "OriginalFilename", "fernet-motor.exe"
+      VALUE "ProductName", "FERNET"
+      VALUE "ProductVersion", "0.4.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x040a, 1200
+  END
+END

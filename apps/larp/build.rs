@@ -36,6 +36,13 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKVersion,DATA");
         println!("cargo:rustc-link-arg-bins=/EXPORT:D3D12SDKPath,DATA");
+        // FERNET: icon and version info, compiled from res/fernet-motor.rc
+        // (llvm-rc or rc.exe) and kept in the tree as a .res.
+        let res = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("res").join("fernet-motor.res");
+        println!("cargo:rerun-if-changed={}", res.display());
+        if res.is_file() {
+            println!("cargo:rustc-link-arg-bins={}", res.display());
+        }
     }
     replacements();
     build_id();

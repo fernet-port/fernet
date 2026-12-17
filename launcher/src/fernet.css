@@ -367,8 +367,8 @@ html, body {
 
 .fx .launch-group .btn-launch {
   height: 54px;
-  min-width: 200px;
-  padding: 0 30px;
+  min-width: 180px;
+  padding: 0 26px;
   border-radius: 12px 4px 4px 12px;
   font-family: var(--font-display);
   font-size: 23px;
@@ -383,7 +383,7 @@ html, body {
 .fx .launch-group .btn-launch:disabled,
 .fx .launch-group #launch-more:disabled { filter: saturate(0.3) brightness(0.75); box-shadow: none; }
 
-.fx .fx-stats { display: flex; align-items: center; gap: 26px; min-width: 0; overflow: hidden; }
+.fx .fx-stats { display: flex; align-items: center; gap: 22px; min-width: 0; overflow: hidden; }
 
 .fx .fx-stat { display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; }
 .fx .fx-stat > svg { flex: none; width: 24px; height: 24px; color: var(--fg-subtle); }
@@ -710,14 +710,14 @@ html, body {
  * Ventanas chicas
  * ----------------------------------------------------------------------- */
 @media (max-width: 1000px) {
-  .fx .fx-stat:nth-child(4) { display: none; }
+  .fx .fx-stat:nth-child(1) { display: none; }
 }
 
 @media (max-width: 880px) {
   .fx .fx-top.rail { gap: 12px; }
   .fx .fx-nav .nav-item { padding: 0 8px; font-size: 15px; }
   .fx .fx-brand-text { display: none; }
-  .fx .fx-stat:nth-child(3) { display: none; }
+  .fx .fx-stat:nth-child(2) { display: none; }
   .fx .canvas-inner { padding-inline: 20px; }
   .fx .actionbar { margin-inline: 20px; }
 }

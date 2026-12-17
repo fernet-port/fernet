@@ -23,6 +23,10 @@ pub struct Stats {
     pub last_seconds: u64,
     pub last_avg_fps: Option<f32>,
     pub best_avg_fps: Option<f32>,
+    /// The game's memory on the PC and on the card, averaged over the last
+    /// session's memory lines (megabytes).
+    pub last_avg_ram_mb: Option<u32>,
+    pub last_avg_vram_mb: Option<u32>,
 }
 
 fn path(base: &Path) -> PathBuf {
@@ -42,16 +46,32 @@ pub struct Tracker {
     clock: Instant,
     fps_sum: f64,
     fps_n: u32,
+    ram_sum: f64,
+    vram_sum: f64,
+    mem_n: u32,
 }
 
 impl Tracker {
     pub fn new() -> Self {
-        Self { started: SystemTime::now(), clock: Instant::now(), fps_sum: 0.0, fps_n: 0 }
+        Self { started: SystemTime::now(), clock: Instant::now(), fps_sum: 0.0, fps_n: 0, ram_sum: 0.0, vram_sum: 0.0, mem_n: 0 }
     }
 
     /// The core's frame line every few seconds: `N fps, ... D draws/frame`.
     /// Only frames of the world count (menus and loading draw little).
     pub fn line(&mut self, text: &str) {
+        if text.contains("card memory summary") {
+            let field = |name: &str| {
+                text.split_once(name)
+                    .and_then(|(_, rest)| rest.split(|c: char| !c.is_ascii_digit()).next())
+                    .and_then(|n| n.parse::<f64>().ok())
+            };
+            if let (Some(ram), Some(card)) = (field(" ram_mb="), field(" card_mb=")) {
+                self.ram_sum += ram;
+                self.vram_sum += card;
+                self.mem_n += 1;
+            }
+            return;
+        }
         let Some(at) = text.find("larp_gpu::host: ") else { return };
         let rest = &text[at + "larp_gpu::host: ".len()..];
         let Some((fps, _)) = rest.split_once(" fps, ") else { return };
@@ -79,6 +99,10 @@ impl Tracker {
         stats.last_start = self.started.duration_since(UNIX_EPOCH).ok().map(|d| d.as_secs());
         stats.last_seconds = seconds;
         stats.last_avg_fps = (self.fps_n > 0).then(|| (self.fps_sum / f64::from(self.fps_n)) as f32);
+        if self.mem_n > 0 {
+            stats.last_avg_ram_mb = Some((self.ram_sum / f64::from(self.mem_n)) as u32);
+            stats.last_avg_vram_mb = Some((self.vram_sum / f64::from(self.mem_n)) as u32);
+        }
         if let Some(fps) = stats.last_avg_fps
             && stats.best_avg_fps.is_none_or(|best| fps > best)
         {
@@ -185,5 +209,7 @@ fn the_tracker_counts_world_frames_only() {
     t.line("[stderr] 2026-12-16T23:34:26Z  INFO larp_gpu::host: 26.3 fps, 38.0 ms/frame (11.2 ms preparing: copies 0.2 ms 1.5 MB; 1.4 ms on the GPU; 0.1 ms copying back 0.0 MB), 6435 draws/frame; dropped");
     t.line("[stderr] 2026-12-16T23:34:20Z  INFO larp_gpu::host: 60.0 fps, 16.7 ms/frame (0.3 ms preparing: copies 0.0 ms 0.0 MB; 0.0 ms on the GPU; 0.0 ms copying back 0.0 MB), 1 draws/frame; dropped");
     assert_eq!(t.fps_n, 1);
+    t.line("[stderr] 2026Z  INFO larp_gpu::cardmem: card memory summary pools=Textures 1904 ram_mb=11454 committed_mb=20242 pc_ram_free_mb=10824 card_mb=7239 budget_mb=11293");
+    assert_eq!((t.mem_n, t.ram_sum as u32, t.vram_sum as u32), (1, 11454, 7239));
     assert!((t.fps_sum - 26.3).abs() < 1e-9);
 }

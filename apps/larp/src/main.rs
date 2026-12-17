@@ -78,9 +78,9 @@ static BUILD_ID: &str = concat!("VODKA-BUILD-ID:", env!("VODKA_BUILD_ID"), ";");
 
 #[derive(Parser)]
 #[command(
-    name = "vodka",
+    name = "fernet-motor",
     version,
-    about = "VODKA — Run an Xbox Series title natively on Windows"
+    about = "FERNET (basado en VODKA) — GTA VI de Xbox Series en Windows"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -278,7 +278,7 @@ fn main() -> Result<()> {
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
         build = std::hint::black_box(BUILD_ID),
-        "vodka build"
+        "fernet build"
     );
     larp_tracy::thread_name("larp-main");
     larp_tracy::wait_for_profiler();
