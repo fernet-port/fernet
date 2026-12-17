@@ -452,6 +452,18 @@ const DLSS_AUTO_EXPOSURE: i32 = 1 << 6;
 /// `NVSDK_NGX_DLSS_Hint_Render_Preset_K`: the transformer model's default
 /// for DLAA, Quality and Balanced.
 const PRESET_K: u32 = 11;
+/// `NVSDK_NGX_DLSS_Hint_Render_Preset_E`: the last CNN model. FERNET: the
+/// default on Turing (RTX 20), where the transformer model costs about
+/// twice as much card time and looks nearly the same at 1080p.
+const PRESET_E: u32 = 5;
+/// FERNET: the host card is a Turing (RTX 20) part, set when the adapter
+/// is picked (`host`).
+pub(crate) static TURING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// FERNET: the preset when none is asked, by the card's generation.
+fn default_preset() -> u32 {
+    if TURING.load(std::sync::atomic::Ordering::Relaxed) { PRESET_E } else { PRESET_K }
+}
 
 /// `NVSDK_NGX_SUCCEED`.
 pub(crate) fn succeeded(result: u32) -> bool {
@@ -774,11 +786,11 @@ fn preset() -> u32 {
                 Ok(n) => n,
                 Err(_) => match v.to_ascii_uppercase().as_bytes() {
                     [c @ b'A'..=b'O'] => u32::from(c - b'A') + 1,
-                    _ => PRESET_K,
+                    _ => default_preset(),
                 },
             }
         }
-        Err(_) => PRESET_K,
+        Err(_) => default_preset(),
     }
 }
 

@@ -2490,6 +2490,11 @@ fn create(usage: HostUse) -> Result<Host, DeviceFailure> {
         let nvidia = desc.VendorId == 0x10de;
         let amd = desc.VendorId == 0x1002;
         let rdna2 = amd && larp_shader::emit::rdna2_device(desc.DeviceId);
+        // FERNET: Turing (RTX 20 and GTX 16) device IDs; GTX 16 has no DLSS anyway.
+        crate::dlss::TURING.store(
+            nvidia && (0x1E00..=0x1FFF).contains(&desc.DeviceId),
+            std::sync::atomic::Ordering::Relaxed,
+        );
         // Set these before any worker, heap probe, or translation cache key
         // is made (vodka-rdna 830c64b, 48f5910). The console DXGI shim
         // always reports AMD and is not the host's adapter.
@@ -16042,7 +16047,8 @@ impl Meter {
         crate::skinstat::line(frames);
         #[cfg(feature = "diagnostics")]
         crate::nullviews::line(frames);
-        crate::overlay::perf::second(card_clock_line(frames, ms), copy_mb);
+        let card_busy = card_clock_line(frames, ms);
+        crate::overlay::perf::second(card_busy, copy_mb);
         crate::hostmem::second();
         crate::heaps::second();
         crate::heapfeed::line(frames);
@@ -16213,7 +16219,8 @@ impl Meter {
             tracing::info!(
                 "{fps:.1} fps, {ms:.1} ms/frame ({cpu:.1} ms preparing: copies {copy_ms:.1} ms {copy_mb:.1} MB; {gpu:.1} ms \
                  on the GPU; {back_ms:.1} ms copying back {back_mb:.1} MB), {draws:.0} draws/frame; dropped per frame: \
-                 {dropped:.0} without a host pipeline ({making} being made), {indirect:.0} indirect executions",
+                 {dropped:.0} without a host pipeline ({making} being made), {indirect:.0} indirect executions; \
+                 card {card_busy:.0}% busy",
                 making = crate::pipeline::making(),
             );
             crate::cardzones::report();
