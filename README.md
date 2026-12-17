@@ -104,7 +104,7 @@ Igual que VODKA: Rust (rustup, con el toolchain de `rust-toolchain.toml`), Visua
 .\scripts\build-release.ps1  # carpeta portable, ZIP y SHA256SUMS en dist\
 ```
 
-Las versiones publicadas se compilan solas en GitHub Actions al crear una etiqueta `vX.Y.Z` (ver `.github/workflows/release.yml`).
+Las versiones se compilan y publican solas en GitHub Actions cuando cambia el número de versión del launcher en `main` (ver `.github/workflows/release.yml`).
 
 ## Licencia y créditos
 

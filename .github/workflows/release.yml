@@ -1,18 +1,24 @@
 name: Publicar versión
 
-# Al subir una etiqueta vX.Y.Z, compila FERNET en Windows desde el código de
-# esa etiqueta y publica FERNET-win64.zip y SHA256SUMS.txt como versión de
-# GitHub. El launcher de cada jugador busca esa versión al abrirse.
+# Cuando en main cambia el número de versión del launcher
+# (launcher/src-tauri/Cargo.toml) y todavía no existe la versión vX.Y.Z en
+# GitHub, compila FERNET en Windows desde ese commit y publica
+# FERNET-win64.zip y SHA256SUMS.txt. El launcher de cada jugador busca esa
+# versión al abrirse. También se puede lanzar a mano desde Actions.
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths:
+      - 'launcher/src-tauri/Cargo.toml'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
@@ -25,33 +31,42 @@ jobs:
     env:
       # El repositorio del que el launcher toma las actualizaciones.
       FERNET_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
+      - name: Versión a publicar
+        id: version
+        run: |
+          $toml = Get-Content -Raw launcher\src-tauri\Cargo.toml
+          if ($toml -notmatch '(?m)^version\s*=\s*"([^"]+)"') { throw 'No encontré la versión del launcher.' }
+          $tag = "v$($Matches[1])"
+          gh release view $tag --repo '${{ github.repository }}' *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+          $global:LASTEXITCODE = 0
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "skip=$($exists.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if ($exists) { Write-Host "$tag ya está publicada: no hay nada que hacer." } else { Write-Host "Publicando $tag" }
+
       - uses: actions/setup-node@v4
+        if: steps.version.outputs.skip != 'true'
         with:
           node-version: '24'
 
       - name: Instalar pnpm
+        if: steps.version.outputs.skip != 'true'
         run: npm install --global pnpm@11.21.0
 
-      - name: Comprobar que la etiqueta coincide con la versión
-        run: |
-          $tag = '${{ github.ref_name }}'
-          $toml = Get-Content -Raw launcher\src-tauri\Cargo.toml
-          if ($toml -notmatch '(?m)^version\s*=\s*"([^"]+)"') { throw 'No encontré la versión del launcher.' }
-          if ("v$($Matches[1])" -ne $tag) { throw "La etiqueta $tag no coincide con la versión v$($Matches[1])." }
-
       - name: Compilar y empaquetar
+        if: steps.version.outputs.skip != 'true'
         run: .\scripts\build-release.ps1 -SkipInstaller
 
       - name: Publicar en GitHub
-        env:
-          GH_TOKEN: ${{ github.token }}
+        if: steps.version.outputs.skip != 'true'
         run: |
-          $tag = '${{ github.ref_name }}'
+          $tag = '${{ steps.version.outputs.tag }}'
           $notes = Join-Path $env:RUNNER_TEMP 'notas.md'
           $source = ".github\release-notes\$tag.md"
           $body = if (Test-Path $source) { Get-Content -Raw -Encoding UTF8 $source } else { "FERNET $tag" }
@@ -60,6 +75,7 @@ jobs:
           [IO.File]::WriteAllText($notes, $body, (New-Object Text.UTF8Encoding($false)))
           gh release create $tag dist\FERNET-win64.zip dist\SHA256SUMS.txt `
             --repo '${{ github.repository }}' `
+            --target '${{ github.sha }}' `
             --title "FERNET $($tag.TrimStart('v'))" `
             --notes-file $notes
           if ($LASTEXITCODE -ne 0) { throw 'No se pudo publicar la versión.' }
