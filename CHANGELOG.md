@@ -3,6 +3,14 @@
 FERNET es un fork de VODKA 0.7.6. Debajo de las versiones de FERNET sigue,
 sin cambios, el historial de VODKA.
 
+## 0.6.2 - Arreglo de las actualizaciones automáticas
+
+**Esta versión se instala a mano una vez** (bajá el ZIP o, si ya tenés FERNET, abrí `Jugar FERNET.cmd` con el ZIP del motor en `motor\`): el actualizador de la 0.6.0 y la 0.6.1 no puede instalar versiones nuevas. Desde la 0.6.2, las siguientes llegan solas.
+
+- **El actualizador aceptaba solo el nombre viejo del motor (`updater.rs`, `updater/install.rs`):** al elegir la carpeta de instalación exigía `vodka.exe` o `larp.exe`, así que con `fernet-motor.exe` cortaba antes de descargar ("Actualizar y reiniciar" empezaba y se detenía). Ahora acepta `fernet-motor.exe` (y los nombres viejos), también al volver a una versión anterior.
+- **Pruebas:** las del actualizador usan los nombres de FERNET; una prueba nueva instala un ZIP publicado sobre una carpeta de FERNET y comprueba que no toca `settings.ini` ni la configuración. En Linux el launcher sigue sin actualizarse solo.
+- Incluye el **estado en Discord** de la 0.6.1.
+
 ## 0.6.1 - Estado en Discord
 
 **Se instala sola** desde el launcher 0.6.0. Como el motor se vuelve a compilar, el juego prepara los shaders una vez.

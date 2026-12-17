@@ -24,7 +24,7 @@ use tauri::{State, async_runtime};
 pub(crate) const WRAPPED: bool = cfg!(target_os = "linux");
 // FERNET: actualizaciones desde las versiones del repo de FERNET (FERNET_REPO al
 // compilar); sin repo, ninguna (nunca desde VODKA, que pisaria nuestros cambios).
-pub(crate) const UPDATES: bool = crate::updater::UPDATES;
+pub(crate) const UPDATES: bool = cfg!(windows) && crate::updater::UPDATES;
 pub(crate) fn authorize_update() -> Reply<()> {
     if UPDATES {
         Ok(())

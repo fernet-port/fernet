@@ -152,7 +152,8 @@ fn log_payload_preserves_stream_and_adds_filter_fields() {
 
 #[test]
 fn safe_issue_form_is_allowlisted_and_contains_no_report_data() {
-    assert!(crate::COMMUNITY_LINKS.contains(&("report-issue", ISSUE_URL)));
+    // FERNET: the launcher has no link to VODKA's issue form.
+    assert!(!crate::COMMUNITY_LINKS.iter().any(|(name, _)| *name == "report-issue"));
     let url = reqwest::Url::parse(ISSUE_URL).unwrap();
     assert_eq!(url.scheme(), "https");
     assert_eq!(url.host_str(), Some("github.com"));

@@ -689,10 +689,10 @@ mod tests {
     }
 
     #[test]
-    fn migrates_legacy_larp_exe_to_vodka_exe() {
+    fn migrates_legacy_larp_exe_to_fernet_motor() {
         let dir = tempfile::tempdir().unwrap();
         let legacy = dir.path().join("larp.exe");
-        let vodka = dir.path().join("vodka.exe");
+        let vodka = dir.path().join(CORE_EXE);
         fs::write(&legacy, b"old").unwrap();
         fs::write(&vodka, b"new").unwrap();
         let mut paths = Paths {
