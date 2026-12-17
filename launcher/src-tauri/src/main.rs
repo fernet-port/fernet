@@ -770,7 +770,11 @@ fn release_only_reuses_an_existing_legacy_configuration() {
 }
 
 fn portable_directory(dir: &Path) -> bool {
-    dir.join("launcher-config.json").is_file() || dir.join("vodka-portable.txt").is_file()
+    // FERNET: `fernet-portable.txt` marks a folder made to be passed around
+    // (it has no configuration yet, so the first start asks for the game).
+    dir.join("launcher-config.json").is_file()
+        || dir.join("fernet-portable.txt").is_file()
+        || dir.join("vodka-portable.txt").is_file()
 }
 
 #[test]

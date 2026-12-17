@@ -511,6 +511,18 @@ pub const CORE_EXE: &str = "fernet-motor.exe";
 
 #[cfg(any(windows,test))]
 pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
+    // FERNET: a folder that was moved or copied to another PC keeps its
+    // `data` and `cache` beside the launcher; follow them there.
+    let mut moved = false;
+    if let Some(dir) = beside {
+        for (path, name) in [(&mut paths.data_dir, "data"), (&mut paths.cache_dir, "cache")] {
+            let here = dir.join(name);
+            if !path.as_os_str().is_empty() && !path.is_dir() && here.is_dir() {
+                *path = here;
+                moved = true;
+            }
+        }
+    }
     let is_legacy_name = paths
         .larp_exe
         .file_name()
@@ -539,7 +551,7 @@ pub fn migrate_core_exe(paths: &mut Paths, beside: Option<&Path>) -> bool {
             }
         }
     }
-    false
+    moved
 }
 
 #[cfg(test)]
