@@ -1,0 +1,1 @@
+FERNET portable: el launcher guarda su configuracion en esta carpeta.

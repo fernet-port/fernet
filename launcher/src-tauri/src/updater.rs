@@ -21,7 +21,15 @@ mod history;
 mod install;
 pub use history::previous_releases;
 
-pub const REPO: &str = "skuza-oss/vodka";
+/// FERNET: the GitHub repository whose releases the launcher installs
+/// (`owner/name`), set when building (`FERNET_REPO`). Without it the launcher
+/// never looks for updates.
+const REPO_SET: Option<&str> = option_env!("FERNET_REPO");
+pub const REPO: &str = match REPO_SET {
+    Some(repo) => repo,
+    None => "",
+};
+pub(crate) const UPDATES: bool = REPO_SET.is_some();
 
 /// Read the release stamp without executing the configured runtime.
 pub(crate) fn installed_build_id(path: &Path) -> Option<String> {
@@ -39,9 +47,8 @@ pub(crate) fn installed_build_id(path: &Path) -> Option<String> {
     Some(std::str::from_utf8(stamp).ok()?.trim_end_matches(';').to_owned())
 }
 
-/// Where releases are published. GitHub is asked first; the mirror on
-/// git.gtahub.st (Forgejo, same release JSON shape) is used when GitHub
-/// cannot be reached or its download fails.
+/// Where releases are published. FERNET has no mirror: the second source asks
+/// GitHub again, so a passing network failure gets one more try.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
     GitHub,
@@ -52,25 +59,22 @@ impl Source {
     fn name(self) -> &'static str {
         match self {
             Source::GitHub => "GitHub",
-            Source::Mirror => "git.gtahub.st",
+            Source::Mirror => "GitHub",
         }
     }
 
-    fn api(self) -> &'static str {
-        match self {
-            Source::GitHub => "https://api.github.com/repos/skuza-oss/vodka/releases",
-            Source::Mirror => "https://git.gtahub.st/api/v1/repos/skuza/vodka/releases",
-        }
+    fn api(self) -> String {
+        format!("https://api.github.com/repos/{REPO}/releases")
     }
 
     fn page(self) -> String {
         match self {
             Source::GitHub => format!("https://github.com/{REPO}/releases"),
-            Source::Mirror => "https://git.gtahub.st/skuza/vodka/releases".to_owned(),
+            Source::Mirror => format!("https://github.com/{REPO}/releases"),
         }
     }
 }
-pub const ASSET_NAME: &str = "FERNET";
+pub const ASSET_NAME: &str = "FERNET-win64.zip";
 pub const CHECKSUMS_NAME: &str = "SHA256SUMS.txt";
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -307,7 +311,7 @@ pub fn check() -> Result<UpdateInfo> {
     match check_source(Source::GitHub) {
         Ok(info) => Ok(info),
         Err(github) => check_source(Source::Mirror).map_err(|mirror| {
-            anyhow!("Could not check for updates. GitHub: {github:#}. git.gtahub.st: {mirror:#}")
+            anyhow!("Could not check for updates. GitHub: {github:#}. Second try: {mirror:#}")
         }),
     }
 }
@@ -501,8 +505,9 @@ fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
     let second = iter.next();
     match (first, second) {
         (
-            "vodka.exe" | "larp.exe" | "vodka-launcher.exe" | "LICENSE" | "README.md"
-            | "CHANGELOG.md",
+            "fernet-motor.exe" | "larp.exe" | "FERNET.exe" | "LICENSE" | "README.md" | "CHANGELOG.md"
+            | "LEEME.txt" | "fernet.ps1" | "compartir.ps1" | "Jugar FERNET.cmd" | "Medir FERNET.cmd"
+            | "Armar carpeta para compartir.cmd",
             None,
         ) => Some(clean),
         ("linux", Some(file))
@@ -514,6 +519,7 @@ fn allowed_release_entry(raw: &str) -> Option<PathBuf> {
         ("scripts", Some(file)) if file.as_os_str() == "get-runtimes.ps1" && iter.next().is_none() => Some(clean),
         ("licenses", Some(file)) if iter.next().is_none() && matches!(
             file.as_os_str().to_str()?, "D3D12MA-LICENSE.txt" | "D3D12MA-NOTICES.txt" | "VI-Ultrawide-CREDITS.txt"
+                | "JetBrainsMono.txt"
         ) => Some(clean),
         ("shader-replace", Some(file)) => {
             let name = file.as_os_str().to_str()?;

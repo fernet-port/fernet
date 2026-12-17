@@ -48,7 +48,7 @@ pub(super) fn unpack(archive_file: File, rollback: Option<&str>) -> Result<Packa
         remaining -= bytes.len() as u64;
         if rel == Path::new("fernet-motor.exe")
             || rel == Path::new("larp.exe")
-            || rel == Path::new("vodka-launcher.exe")
+            || rel == Path::new("FERNET.exe")
         {
             ensure!(
                 !bytes.is_empty(),
@@ -56,7 +56,7 @@ pub(super) fn unpack(archive_file: File, rollback: Option<&str>) -> Result<Packa
                 rel.display()
             );
         }
-        if rel == Path::new("vodka-launcher.exe") {
+        if rel == Path::new("FERNET.exe") {
             launcher_bytes = Some(bytes);
         } else {
             if rel == Path::new("fernet-motor.exe") {
@@ -75,7 +75,7 @@ pub(super) fn unpack(archive_file: File, rollback: Option<&str>) -> Result<Packa
     );
     ensure!(
         !installed_vodka_exe || launcher_bytes.is_some(),
-        "Downloaded FERNET release is missing vodka-launcher.exe"
+        "Downloaded FERNET release is missing FERNET.exe"
     );
 
     // Replace vodka.exe first so if an external game process holds a lock we abort cleanly
@@ -472,7 +472,7 @@ pub(super) fn apply(
             let dest = root.join(rel);
             staged.push((stage(&dest, bytes)?, dest, bytes));
         }
-        let canonical = root.join("vodka-launcher.exe");
+        let canonical = root.join("FERNET.exe");
         let mut launchers = Vec::new();
         let mut target = current;
         if let (Some(current), Some(bytes)) = (current, &package.launcher) {
@@ -594,7 +594,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         let current = root.join("portable.exe");
-        let canonical = root.join("vodka-launcher.exe");
+        let canonical = root.join("FERNET.exe");
         let core = root.join("vodka.exe");
         let shaders = root.join("shader-replace");
         fs::write(&current, b"portable").unwrap();
@@ -674,7 +674,7 @@ mod tests {
     fn failed_launch_preserves_files_replaced_by_another_process() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        let current = root.join("vodka-launcher.exe");
+        let current = root.join("FERNET.exe");
         let script = root.join("scripts/get-runtimes.ps1");
         let shader = root.join("shader-replace/0123456789abcdef.pixel.dxil");
         fs::write(&current, b"original launcher").unwrap();
@@ -717,7 +717,7 @@ mod tests {
     fn rollback_accepts_an_already_removed_new_file() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        let current = root.join("vodka-launcher.exe");
+        let current = root.join("FERNET.exe");
         fs::write(&current, b"old").unwrap();
         let err = apply(package(), root, Some(&current), |_| {
             fs::remove_file(root.join("vodka.exe"))?;
@@ -837,7 +837,7 @@ mod tests {
     fn successful_install_preserves_unrelated_shader_and_user_state() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        let current = root.join("vodka-launcher.exe");
+        let current = root.join("FERNET.exe");
         fs::write(&current, b"old launcher").unwrap();
         let custom = [
             "shader-replace/1111222233334444.pixel.dxil",
@@ -886,7 +886,7 @@ mod tests {
         // Keep the fixture hermetic: validate the launch target, never run it.
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        let current = root.join("vodka-launcher.exe");
+        let current = root.join("FERNET.exe");
         let core = root.join("vodka.exe");
         fs::write(&current, b"previous launcher").unwrap();
         fs::write(&core, b"previous runtime").unwrap();

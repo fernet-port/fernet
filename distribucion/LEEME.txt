@@ -1,0 +1,71 @@
+FERNET (version de prueba)
+==========================
+
+FERNET es un port de GTA VI (version Xbox Series) para PC, pensado para
+placas RTX serie 20 como la RTX 2060. Es un fork de VODKA 0.7.6
+(github.com/skuza-oss/vodka), licencia GPL-3.0.
+
+QUE HAY EN ESTA CARPETA
+-----------------------
+- FERNET.exe .............. el launcher (biblioteca, ajustes, partidas).
+- fernet-motor.exe ........ el motor que corre el juego.
+- Jugar FERNET.cmd ........ arranca el juego sin el launcher e instala
+                            los motores nuevos que lleguen a "motor".
+- Medir FERNET.cmd ........ igual que jugar, pero anota en el registro
+                            cuanto tarda cada parte del frame.
+- iconos\juego.ico ........ el icono de la ventana del juego y de la
+                            barra de tareas (podes cambiarlo por otro).
+- portada.jpg ............. la portada del launcher, si elegiste una.
+- logo.png ................ el logo chico de arriba a la izquierda del
+                            launcher (al tocarlo vuelve al inicio).
+                            Cambialo por otro PNG con fondo transparente,
+                            o borralo para que se vea el aguila.
+- data\ ................... tu configuracion y tus partidas.
+- logs\ ................... los registros (mandalos si algo falla).
+- Armar carpeta para compartir.cmd
+                            arma una copia lista para pasar a otra PC
+                            (en "..\FERNET para compartir", con un zip).
+                            Lleva portada, icono y ajustes para RTX 20;
+                            no lleva tus partidas, tu configuracion, tus
+                            registros ni la cache de shaders.
+
+INSTALAR EN OTRA PC
+-------------------
+1. Descomprimi el zip donde quieras (mejor en un disco SSD). La carpeta
+   FERNET se puede mover despues sin problema.
+2. Abri FERNET.exe y elegi la carpeta de TU copia del juego (la que tiene
+   game_scarlett_master.exe).
+3. Marca en el launcher las ediciones del juego que tengas (Ultimate,
+   Vice City). Vienen desmarcadas.
+4. Dale a Jugar. La primera vez Windows pide permiso de administrador
+   una vez (perfil de NVIDIA) y el juego prepara los shaders: tarda un
+   rato y las primeras partidas pueden tirar tirones.
+Necesitas Windows 10/11, una placa NVIDIA RTX (serie 20 o mas nueva) con
+el driver al dia y el Visual C++ Redistributable x64 de Microsoft (si
+aparece un error de VCRUNTIME140.dll o MSVCP140.dll, instalalo).
+
+EN EL JUEGO
+-----------
+- F9: panel de rendimiento.
+- F10: menu de ajustes (los cambios se ven al instante).
+- F12: prueba automatica de rendimiento (quedate quieto ~6 minutos).
+  Al terminar muestra las opciones que dieron mas FPS: con las flechas
+  y Espacio marcas cuales queres, Enter las aplica y las guarda (como en
+  F10) y Esc deja todo como estaba. Con mando: A marca, X aplica, B sale.
+
+Desde el motor 0.5 los paneles (F9, F10, avisos y "Compiling pipelines")
+se dibujan como vidrio esmerilado con los colores del launcher. Si se ven
+mal (negros, con rayas o parpadeando), crea un archivo vacio llamado
+overlay-sin-glass.txt en esta carpeta y vuelven a ser opacos.
+
+LICENCIA (GPL-3.0)
+------------------
+FERNET se basa en VODKA y se distribuye bajo la licencia GNU GPL v3 (ver
+LICENSE). Si le pasas FERNET a otra persona, pasale tambien el codigo
+fuente (carpeta "codigo-fuente"). Las librerias de NVIDIA, AMD, Intel y
+Microsoft tienen sus propias licencias (carpeta "licenses").
+
+Para jugar necesitas tu propia copia del juego. FERNET no incluye ningun
+archivo del juego. La portada (portada.jpg) y el icono (iconos\juego.ico)
+los eligio quien armo la carpeta; cada uno puede cambiarlos desde el
+launcher o reemplazando esos archivos.

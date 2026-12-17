@@ -1,0 +1,65 @@
+name: Publicar versión
+
+# Al subir una etiqueta vX.Y.Z, compila FERNET en Windows desde el código de
+# esa etiqueta y publica FERNET-win64.zip y SHA256SUMS.txt como versión de
+# GitHub. El launcher de cada jugador busca esa versión al abrirse.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: powershell
+    env:
+      # El repositorio del que el launcher toma las actualizaciones.
+      FERNET_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Instalar pnpm
+        run: npm install --global pnpm@11.21.0
+
+      - name: Comprobar que la etiqueta coincide con la versión
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $toml = Get-Content -Raw launcher\src-tauri\Cargo.toml
+          if ($toml -notmatch '(?m)^version\s*=\s*"([^"]+)"') { throw 'No encontré la versión del launcher.' }
+          if ("v$($Matches[1])" -ne $tag) { throw "La etiqueta $tag no coincide con la versión v$($Matches[1])." }
+
+      - name: Compilar y empaquetar
+        run: .\scripts\build-release.ps1 -SkipInstaller
+
+      - name: Publicar en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $notes = Join-Path $env:RUNNER_TEMP 'notas.md'
+          $source = ".github\release-notes\$tag.md"
+          $body = if (Test-Path $source) { Get-Content -Raw -Encoding UTF8 $source } else { "FERNET $tag" }
+          $sums = (Get-Content -Raw dist\SHA256SUMS.txt).Trim()
+          $body += "`n`n### Verificación`n`n``````text`n$sums`n```````n"
+          [IO.File]::WriteAllText($notes, $body, (New-Object Text.UTF8Encoding($false)))
+          gh release create $tag dist\FERNET-win64.zip dist\SHA256SUMS.txt `
+            --repo '${{ github.repository }}' `
+            --title "FERNET $($tag.TrimStart('v'))" `
+            --notes-file $notes
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo publicar la versión.' }

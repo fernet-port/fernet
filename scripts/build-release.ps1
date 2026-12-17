@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Builds and packages the portable Windows x64 release (vodka.exe and vodka-launcher.exe).
+Builds and packages the portable Windows x64 release of FERNET (fernet-motor.exe and FERNET.exe).
 .DESCRIPTION
 Both programs are built from the current checkout with a fresh build ID (commit + time) that is
 compiled into them (apps/larp/build.rs, launcher/src-tauri/build.rs). Before and after zipping,
@@ -225,7 +225,7 @@ if ($WithLinux) {
     }
 }
 
-$exe = Join-Path $TargetDir "$targetTriple\release\vodka.exe"
+$exe = Join-Path $TargetDir "$targetTriple\release\fernet-motor.exe"
 $launcherExe = Join-Path $launcherTargetDir 'release\larp-launcher.exe'
 
 if ($SkipBuild) {
@@ -293,8 +293,8 @@ if ($SkipBuild) {
     } { cargo build --release --locked }
 }
 
-Assert-BuildId 'vodka.exe' ([IO.File]::ReadAllBytes($exe)) $buildId
-Assert-BuildId 'vodka-launcher.exe' ([IO.File]::ReadAllBytes($launcherExe)) $buildId
+Assert-BuildId 'fernet-motor.exe' ([IO.File]::ReadAllBytes($exe)) $buildId
+Assert-BuildId 'FERNET.exe' ([IO.File]::ReadAllBytes($launcherExe)) $buildId
 
 # build.rs writes shader output below the checkout, independent of CARGO_TARGET_DIR.
 $shaderSource = Join-Path $repo 'shaders\replace'
@@ -361,21 +361,24 @@ foreach ($source in $sources) {
     }
 }
 
-$package = 'vodka-win64'
+$package = 'FERNET-win64'
 $zipName = "$package.zip"
-$setupName = 'VODKA-Setup.exe'
-$linuxName = 'vodka-linux-x86_64.tar.gz'
+$setupName = 'FERNET-Setup.exe'
+$linuxName = 'fernet-linux-x86_64.tar.gz'
 $dist = Join-Path $repo 'dist'
 $release = Join-Path $dist $package
 $stage = Join-Path $dist ('.release-' + [guid]::NewGuid().ToString('N') + '.part')
 $payload = Join-Path $stage $package
 $backup = Join-Path $stage 'previous'
 
-$rootFiles = @('vodka.exe', 'vodka-launcher.exe', 'LICENSE', 'README.md', 'CHANGELOG.md')
+$rootFiles = @('fernet-motor.exe', 'FERNET.exe', 'LICENSE', 'README.md', 'CHANGELOG.md',
+    'LEEME.txt', 'fernet.ps1', 'compartir.ps1', 'Jugar FERNET.cmd', 'Medir FERNET.cmd',
+    'Armar carpeta para compartir.cmd', 'fernet-portable.txt')
 $subfolders = @{
     'linux' = '^((setup|run|common)\.sh|README\.md)$'
     'scripts' = '^get-runtimes\.ps1$'
-    'licenses' = '^(D3D12MA-(LICENSE|NOTICES)|VI-Ultrawide-CREDITS)\.txt$'
+    'licenses' = '^(D3D12MA-(LICENSE|NOTICES)|VI-Ultrawide-CREDITS|JetBrainsMono)\.txt$'
+    'data' = '^7952987A$'
     'shader-replace' = '^[0-9a-f]{16}\.(compute|pixel|vertex|mesh)\.(dxil|views|interface|cbvs|srvs|tsrvs|tuavs)$'
 }
 $copies = [ordered]@{
@@ -390,6 +393,18 @@ $copies = [ordered]@{
     'licenses/D3D12MA-LICENSE.txt' = 'crates\larp-gpu\d3d12ma\LICENSE.txt'
     'licenses/D3D12MA-NOTICES.txt' = 'crates\larp-gpu\d3d12ma\NOTICES.txt'
     'licenses/VI-Ultrawide-CREDITS.txt' = 'crates\larp-ultrawide\CREDITS.txt'
+    # FERNET: textos, scripts, el perfil de graficos para RTX 20 (solo en
+    # instalaciones nuevas: el actualizador nunca toca data\) y la marca de
+    # carpeta portable.
+    'licenses/JetBrainsMono.txt' = 'licenses\JetBrainsMono.txt'
+    'LEEME.txt' = 'distribucion\LEEME.txt'
+    'fernet.ps1' = 'distribucion\fernet.ps1'
+    'compartir.ps1' = 'distribucion\compartir.ps1'
+    'Jugar FERNET.cmd' = 'distribucion\Jugar FERNET.cmd'
+    'Medir FERNET.cmd' = 'distribucion\Medir FERNET.cmd'
+    'Armar carpeta para compartir.cmd' = 'distribucion\Armar carpeta para compartir.cmd'
+    'fernet-portable.txt' = 'distribucion\fernet-portable.txt'
+    'data/7952987A/settings.ini' = 'distribucion\data\7952987A\settings.ini'
 }
 
 # A release folder where someone installed runtimes or copied personal data is in use.
@@ -404,6 +419,7 @@ if (Test-Path -LiteralPath $release) {
             throw "Move '$($item.FullName)' out of the release folder before rebuilding."
         }
         if ($item.PSIsContainer -and $subfolders.ContainsKey($item.Name)) {
+            if ($item.Name -eq 'data') { continue }
             foreach ($file in Get-ChildItem -LiteralPath $item.FullName -Force) {
                 if ($item.Name -eq 'shader-replace' -and $file.PSIsContainer -and $file.Name -eq 'nvidia-od' -and
                     -not ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
@@ -431,10 +447,12 @@ try {
     foreach ($folder in $subfolders.Keys) {
         New-Item -ItemType Directory -Path (Join-Path $payload $folder) | Out-Null
     }
-    Copy-Item -LiteralPath $exe -Destination (Join-Path $payload 'vodka.exe')
-    Copy-Item -LiteralPath $launcherExe -Destination (Join-Path $payload 'vodka-launcher.exe')
+    Copy-Item -LiteralPath $exe -Destination (Join-Path $payload 'fernet-motor.exe')
+    Copy-Item -LiteralPath $launcherExe -Destination (Join-Path $payload 'FERNET.exe')
     foreach ($name in $copies.Keys) {
-        Copy-Item -LiteralPath (Join-Path $repo $copies[$name]) -Destination (Join-Path $payload $name)
+        $dest = Join-Path $payload $name
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+        Copy-Item -LiteralPath (Join-Path $repo $copies[$name]) -Destination $dest
     }
     if ($shaderFiles.Contains("nvidia-od/$shadowName")) {
         New-Item -ItemType Directory -Path (Join-Path $payload 'shader-replace\nvidia-od') | Out-Null
@@ -446,7 +464,7 @@ try {
     Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = Join-Path $stage $zipName
-    $entryNames = @('vodka.exe', 'vodka-launcher.exe') + @($copies.Keys) +
+    $entryNames = @('fernet-motor.exe', 'FERNET.exe') + @($copies.Keys) +
         @($shaderFiles.Keys | ForEach-Object { "shader-replace/$_" })
     $archive = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
     try {
@@ -465,7 +483,7 @@ try {
         foreach ($entry in $archive.Entries) { $entries[$entry.FullName] = $entry }
         $missing = @($entryNames | Where-Object { -not $entries.ContainsKey($_) })
         if ($missing) { throw "The zip is missing: $($missing -join ', ')." }
-        foreach ($name in @('vodka.exe', 'vodka-launcher.exe')) {
+        foreach ($name in @('fernet-motor.exe', 'FERNET.exe')) {
             $memory = New-Object IO.MemoryStream
             $stream = $entries[$name].Open()
             try { $stream.CopyTo($memory) } finally { $stream.Dispose() }

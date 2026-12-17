@@ -1,4 +1,37 @@
-# Changelog
+# Changelog de FERNET
+
+FERNET es un fork de VODKA 0.7.6. Debajo de las versiones de FERNET sigue,
+sin cambios, el historial de VODKA.
+
+## 0.6.0 - Primera versión pública: prueba F12 que aplica ajustes, overlay de vidrio, launcher biblioteca y actualizaciones automáticas
+
+**Si venís de una versión de prueba anterior:** reemplazá la carpeta o dejá que el launcher se actualice. Tus partidas, tu `settings.ini`, la portada y el logo no se tocan. Como el motor es nuevo, el juego **vuelve a preparar los shaders una vez** (el cartel "Compiling pipelines" aparece un rato).
+
+### Rendimiento en RTX serie 20
+- **DLSS preset E por defecto en Turing (`dlss.rs`, `host.rs`):** las placas con ID de dispositivo 0x1E00–0x1FFF (RTX 20) arrancan con el modelo CNN (E) en lugar del transformer (K). Misma imagen a simple vista, menos costo de placa. RTX 30 y más nuevas siguen con K; `LARP_DLSS_PRESET` o el launcher lo cambian.
+- **Perfil de gráficos RTX 20 (`settings.ini`):** `pom_quality`, `particle_quality` y `subsurface_scatter_quality` en `low`, `draw_scale` al 70 %, sin el override de `shadow_soft_shadows` (medido más lento en bajo) y sin los ajustes de prueba de ruido.
+- **Prueba automática de rendimiento con F12 (`fernet_bench.rs`, `settings.rs`):** 26 opciones, de a una, medidas A-B-A (antes, con el cambio, después) con 2,5 s de asentamiento (4 s para las que reinician el cuadro) y 5 s de medición. Cada opción vuelve a su valor. Una línea `fernet-bench` por opción y un resumen en el registro.
+- **Aplicar lo que propone F12:** al terminar aparece la lista de mejoras claras (hasta 8, todas marcadas). Flechas y Espacio marcan, **Enter** las guarda en `settings.ini` y las aplica como F10, **Esc** no cambia nada; con mando A, X y B. Solo entran ahorros mayores que el margen de la medición y medidos con la placa ocupada al 70 % o más, para que no se cuele un resultado falso cuando el límite era otro. Mientras la lista está abierta el juego no recibe teclas; se cierra sola a los 2 minutos sin aplicar nada.
+- **Uso real de la placa:** la línea de fps del registro termina en `card N% busy` y el panel F9 lo muestra, para distinguir límite de GPU, de procesador o de carga de texturas.
+
+### Overlay del juego
+- **Vidrio esmerilado (`overlay/glass.rs`):** los paneles (F9, F10, avisos, "Compiling pipelines", F12) se dibujan sobre una copia desenfocada del juego (gaussiano de 7×7 tomas), oscurecida con el grafito del launcher, con esquinas redondeadas, un filo de luz y barras semitransparentes. Solo en back buffers SDR de 8 bits; HDR y otros formatos siguen con el panel opaco. `FERNET_OVERLAY_GLASS=0` o un archivo `overlay-sin-glass.txt` al lado del motor lo apagan; si el pipeline no se puede crear, vuelve solo al panel opaco.
+- **Letra nueva (`overlay/font_fine.rs`):** JetBrains Mono SemiBold rasterizada al doble de la grilla y filtrada al tamaño del panel, en lugar de la letra de 5×9 píxeles; columnas de 10 en vez de 12.
+- **Colores de FERNET:** grafito, dorado y rojo en todos los paneles.
+
+### Launcher
+- **Estilo biblioteca:** portada a lo ancho con fondo de vidrio, barra con **Última sesión**, **Tiempo de juego**, **FPS promedio** y **RAM · VRAM**, y tarjetas **Tu PC**, **Memoria** y **Tus partidas**. El tiempo y los promedios salen del propio registro del motor (`play_stats.rs`, `fernet-stats.json`).
+- **Portada propia y logo propio:** cualquier JPG, PNG o WEBP como portada; un `logo.png` en la carpeta se muestra chico arriba a la izquierda y vuelve al inicio al tocarlo.
+- **Acceso directo con ícono (`game_shortcut.rs`):** escritorio y menú Inicio, abre el juego con `--play`.
+- **Carpeta portable:** con `fernet-portable.txt` el launcher guarda todo al lado; si la carpeta se mueve, `data` y `cache` la siguen. `Armar carpeta para compartir.cmd` arma una copia sin partidas, configuración, registros ni caché, y un ZIP.
+- **Marca nueva:** águila de FERNET (vector) como ícono del launcher y del motor; tipografías Fraunces e Inter; sin enlaces a Fluxer, Ko-fi ni reportes de VODKA.
+- **Actualizaciones automáticas (`updater.rs`, `updates.ts`):** al abrirse, el launcher busca la última versión de este repositorio (`FERNET_REPO` al compilar), la descarga solo desde github.com, comprueba el SHA-256 contra `SHA256SUMS.txt`, la instala y se reinicia. No toca partidas, `settings.ini`, portada ni logo. Si el juego está abierto, queda el aviso para instalarla después.
+
+### Motor
+- **`fernet-motor.exe`** (antes `vodka.exe`), con ícono e información de versión propios. El launcher migra solo la ruta vieja.
+- **Ventana del juego:** título `Grand Theft Auto VI | N fps` e ícono de `iconos\juego.ico` (o el primer `.ico` de `iconos`) si existe.
+
+# Historial de VODKA
 
 ## 0.7.6 - Driving texture streaming & freeze fix, promoted-cache hardening, SMT/hybrid audio hardening, Auto Perf Alerts & stability fixes
 

@@ -144,6 +144,15 @@ async function checkForUpdates(manual: boolean): Promise<void> {
     if (!state.dismissedVersion) {
       try { state.dismissedVersion = localStorage.getItem(laterKey) ?? '' } catch { /* session only */ }
     }
+    // FERNET: al abrir el launcher, una version nueva se instala sola (el
+    // launcher se reinicia solo). Si el juego o una tarea esta en curso,
+    // queda el aviso para instalarla a mano.
+    if (!manual && info.updateAvailable && !isBusyProcess() && !state.modsBusy && !state.setupBusy && !state.runtimeBusy) {
+      state.updateChecking = false
+      setNotice(t('FERNET {0} is available', info.latestVersion))
+      void installUpdate()
+      return
+    }
     if (manual) showCheckResult(info.updateAvailable
       ? t('FERNET {0} is available', info.latestVersion)
       : t("You're up to date"))
