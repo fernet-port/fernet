@@ -5,7 +5,7 @@
 <h1 align="center">FERNET</h1>
 
 <p align="center">
-  <b>GTA VI de Xbox Series en tu PC, pensado para placas RTX serie 20.</b><br>
+  <b>Pensado para placas RTX serie 20.</b><br>
   Fork de <a href="https://github.com/skuza-oss/vodka">VODKA</a> · GPL-3.0-or-later · Windows 10/11 x64
 </p>
 
