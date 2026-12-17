@@ -40,7 +40,7 @@ FERNET corre la versión de Xbox Series del juego en Windows a partir de **tu pr
 - **Carpeta portable:** se puede mover o copiar a otra PC; la primera vez pide la carpeta del juego. `Armar carpeta para compartir.cmd` arma una copia limpia (sin tus partidas, tu configuración ni tus registros) y un ZIP.
 - **Logo propio opcional:** un `logo.png` al lado de `FERNET.exe` se muestra arriba a la izquierda.
 - **Actualizaciones automáticas** desde las versiones de este repositorio, con el SHA-256 verificado antes de instalar.
-- Ventana del juego con el título `Grand Theft Auto VI | N fps` y el ícono de `iconos\juego.ico` si lo ponés.
+- Ventana del juego con el título y el ícono de `iconos\juego.ico` si lo ponés.
 - Sin enlaces a comunidades ni donaciones de terceros.
 
 ## Rendimiento
