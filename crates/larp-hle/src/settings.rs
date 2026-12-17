@@ -317,6 +317,78 @@ fn note_frame_cap(fps: Option<f64>) {
     larp_gpu::overlay::advisor::note_frame_cap(fps.map(|v| v.round() as u32));
 }
 
+/// FERNET: a change the benchmark makes for a while, never written to
+/// settings.ini; [`bench_restore`] gives the option its value back.
+pub struct BenchChange {
+    o: usize,
+    was: Pick,
+    pub key: &'static str,
+    pub from: String,
+    pub to: String,
+    pub resets: bool,
+}
+
+/// FERNET: gives the title `text` for option `key` the way the F10 menu
+/// does (at once, or at the title's frame reset), without saving it.
+pub fn bench_set(key: &str, text: &str) -> Result<BenchChange, String> {
+    let mut guard = state();
+    let s = guard.as_mut().ok_or("settings not loaded")?;
+    let o = s.opts.iter().position(|o| o.def.key == key).ok_or("unknown option")?;
+    let opt = &s.opts[o];
+    if opt.env.is_some() {
+        return Err("fixed by the environment".into());
+    }
+    let i = opt
+        .def
+        .choices
+        .iter()
+        .position(|c| c.text.eq_ignore_ascii_case(text))
+        .ok_or("no such choice")?;
+    let value = opt.def.choices[i].value;
+    let current = opt.written().or(opt.title).or_else(|| {
+        opt.def.target.layer_default().and_then(|d| opt.def.choices.iter().find(|c| c.text == d)).map(|c| c.value)
+    });
+    if current.is_some_and(|v| (v - value).abs() < 1e-4) {
+        return Err("already there".into());
+    }
+    let change = BenchChange {
+        o,
+        was: opt.running,
+        key: opt.def.key,
+        from: opt.text(opt.running),
+        to: opt.def.choices[i].text.to_owned(),
+        resets: opt.def.when == When::Reset,
+    };
+    bench_give(s, o, Some(i))?;
+    Ok(change)
+}
+
+/// FERNET: the option the benchmark changed goes back to its value.
+pub fn bench_restore(change: &BenchChange) {
+    let mut guard = state();
+    if let Some(s) = guard.as_mut() {
+        let _ = bench_give(s, change.o, change.was);
+    }
+}
+
+fn bench_give(s: &mut State, o: usize, to: Pick) -> Result<(), String> {
+    let live = s.live;
+    let opt = &mut s.opts[o];
+    let def = opt.def;
+    match opt.when(live) {
+        When::Now | When::Reset if !def.target.in_block() => {
+            opt.running = to;
+            ours(def.target, to.map(|i| def.choices[i].value));
+        }
+        When::Now | When::Reset => {
+            opt.queued = Some(to);
+            QUEUED.store(true, Ordering::Release);
+        }
+        When::Start(_) => return Err("takes effect at the next start".into()),
+    }
+    Ok(())
+}
+
 /// Gives the layer the value of one of its own options that takes effect
 /// while the title runs (`None`: its default); nothing for the others.
 fn ours(target: Target, value: Option<f64>) {

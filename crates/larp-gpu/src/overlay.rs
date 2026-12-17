@@ -192,6 +192,16 @@ pub(crate) fn hide_top() {
     take_away(Place::Top);
 }
 
+/// FERNET: a note in the middle of the top (the benchmark's progress).
+pub fn show_note(panel: Panel) {
+    put(Place::Top, panel);
+}
+
+/// FERNET: takes the note at the top away.
+pub fn hide_note() {
+    take_away(Place::Top);
+}
+
 /// Shows the advisor's `panel` under the top's from the next present on.
 pub(crate) fn show_alert(panel: Panel) {
     put(Place::Alert, panel);

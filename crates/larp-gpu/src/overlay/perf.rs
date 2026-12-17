@@ -116,6 +116,16 @@ pub(crate) fn second(busy_percent: f64, copied_mb: f64) {
     super::advisor::start();
 }
 
+/// FERNET: frames presented since the start (the benchmark's clock).
+pub fn presents_total() -> u64 {
+    PRESENTS.load(Ordering::Relaxed)
+}
+
+/// FERNET: the card's busy share of the last second, percent.
+pub fn card_busy() -> Option<f32> {
+    gpu_busy()
+}
+
 /// The card's busy share of the last second, percent; `None` before the
 /// first.
 pub(super) fn gpu_busy() -> Option<f32> {
