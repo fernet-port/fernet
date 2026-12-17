@@ -43,8 +43,11 @@ jobs:
           $toml = Get-Content -Raw launcher\src-tauri\Cargo.toml
           if ($toml -notmatch '(?m)^version\s*=\s*"([^"]+)"') { throw 'No encontré la versión del launcher.' }
           $tag = "v$($Matches[1])"
-          gh release view $tag --repo '${{ github.repository }}' *> $null
+          # gh escribe "release not found" en stderr: que no corte el paso.
+          $ErrorActionPreference = 'Continue'
+          gh release view $tag --repo '${{ github.repository }}' 2>&1 | Out-Null
           $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'Stop'
           $global:LASTEXITCODE = 0
           "tag=$tag" >> $env:GITHUB_OUTPUT
           "skip=$($exists.ToString().ToLower())" >> $env:GITHUB_OUTPUT
