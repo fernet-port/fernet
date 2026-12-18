@@ -3,6 +3,12 @@
 FERNET es un fork de VODKA 0.7.6. Debajo de las versiones de FERNET sigue,
 sin cambios, el historial de VODKA.
 
+## 0.8.3 - Arreglo: aviso falso de "Shaders de reemplazo"
+
+**Se instala sola** desde el launcher 0.8.2.
+
+- **Recomendaciones para el PC:** "Shaders de reemplazo - Requiere corrección" aparecía con los shaders recién instalados. El launcher comparaba la carpeta `shader-replace` con la huella del paquete de VODKA, pero FERNET arma los mismos shaders en Windows con otro compilador (y las declaraciones con fin de línea CRLF), así que los bytes no coinciden aunque estén bien. Ahora la huella sale del paquete que se publica en cada versión (`build.rs` la calcula de `target/shader-replace` al armarla) y el aviso solo aparece si de verdad falta o se cambió un archivo.
+
 ## 0.8.2 - Arreglo: grabaciones trabadas y con el sonido corrido
 
 **Se instala sola** desde el launcher 0.8.1.
