@@ -3,6 +3,15 @@
 FERNET es un fork de VODKA 0.7.6. Debajo de las versiones de FERNET sigue,
 sin cambios, el historial de VODKA.
 
+## 0.8.2 - Arreglo: grabaciones trabadas y con el sonido corrido
+
+**Se instala sola** desde el launcher 0.8.1.
+
+- **Grabación (View + LB, Alt + F7):** era un MP4 fragmentado, y todo indica que ese formato de Windows arma los tiempos con el largo nominal de cada cuadro y no con el momento en que el juego lo dibujó. Como el juego no va a 60 ni a 30 fps exactos, el video se adelantaba al sonido, el sonido parecía ir más lento y después del principio la imagen se trababa. Ahora la grabación es un MP4 común, como los segmentos de los clips (que ya se veían bien): cada cuadro con su tiempo real.
+- **Si el juego se cierra de golpe** (una excepción que nada atiende, un abort), la grabación en curso se cierra antes de que termine el proceso, para que el archivo se pueda ver. Al salir normalmente se espera hasta 5 s a que se cierre.
+- **Registro:** al guardar una grabación se anota cuánto duró y cuánto dura el archivo según Windows, y avisa si no coinciden.
+- Más muestras de video disponibles para el codificador (24 en vez de 16) mientras se graba y se llenan los clips a la vez.
+
 ## 0.8.1 - Arreglo: clips que no se podían ver
 
 **Se instala sola** desde el launcher 0.8.0.

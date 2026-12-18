@@ -318,7 +318,10 @@ pub fn report_host_aborts() {
             thread.name().unwrap_or("unnamed"),
             stack.join(" < ")
         ));
+        larp_loader::before_dying_now();
     }
+    // FERNET: a recording in progress is closed before the process dies.
+    larp_loader::before_dying(larp_gpu::fernet_clips::on_crash);
     const SIGABRT: i32 = 22;
     // SAFETY: the C runtime's `signal` with a handler of the right type.
     unsafe { signal(SIGABRT, on_abort) };

@@ -443,6 +443,26 @@ pub unsafe fn report_unhandled(info: *const EXCEPTION_POINTERS) {
     larp_core::logging::wait_drained_lockfree(150);
     // SAFETY: forwarded from the caller.
     unsafe { report("unhandled exception", info, true) };
+    before_dying_now();
+}
+
+/// What runs once the crash is reported, before the process dies
+/// (FERNET: a recording's file is closed).
+static BEFORE_DYING: std::sync::OnceLock<fn()> = std::sync::OnceLock::new();
+
+/// Sets what runs before the process dies of an unhandled exception.
+pub fn before_dying(f: fn()) {
+    let _ = BEFORE_DYING.set(f);
+}
+
+/// Runs what [`before_dying`] set, once.
+pub fn before_dying_now() {
+    static RAN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if let Some(f) = BEFORE_DYING.get()
+        && !RAN.swap(true, std::sync::atomic::Ordering::AcqRel)
+    {
+        f();
+    }
 }
 
 /// Diagnostic pointers may be stale. Let Windows check the source range and

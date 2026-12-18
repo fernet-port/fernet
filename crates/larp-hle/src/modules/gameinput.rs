@@ -223,7 +223,7 @@ pub fn shutdown() {
         playstation::stop_rumble();
     }
     // FERNET: a recording in progress ends with its file closed.
-    larp_gpu::fernet_clips::shutdown(std::time::Duration::from_secs(3));
+    larp_gpu::fernet_clips::shutdown(std::time::Duration::from_secs(5));
 }
 
 pub(crate) fn note_input(input: LastInput) {

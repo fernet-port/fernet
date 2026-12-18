@@ -292,8 +292,10 @@ fn codec_u32(api: &ICodecAPI, key: &GUID, value: u32) {
 }
 
 /// A sink writer to `path`: the card's H.264 encoder at `mbps`, and AAC
-/// sound if `audio`. Fragmented MP4 for `fragmented` (a recording: still
-/// plays if never finished). Fails unless the encoder is the card's.
+/// sound if `audio`, in a plain MP4 (its sample tables are made from the
+/// frames' times, which come as the game draws them: a fragmented MP4 times
+/// them by their nominal length instead, and its sound drifts from them).
+/// Fails unless the encoder is the card's.
 pub(super) fn make_writer(
     path: &Path,
     manager: &IMFDXGIDeviceManager,
@@ -301,7 +303,6 @@ pub(super) fn make_writer(
     height: u32,
     mbps: u32,
     audio: bool,
-    fragmented: bool,
 ) -> Result<Box<Writer>, String> {
     let e = |what: &'static str| move |err: windows::core::Error| format!("{what}: {err}");
     // SAFETY: Media Foundation calls with live arguments; the writer owns
@@ -313,8 +314,7 @@ pub(super) fn make_writer(
         attrs.SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, 1).map_err(e("hardware"))?;
         attrs.SetUnknown(&MF_SINK_WRITER_D3D_MANAGER, manager).map_err(e("device manager"))?;
         attrs.SetUINT32(&MF_SINK_WRITER_DISABLE_THROTTLING, 1).map_err(e("throttling"))?;
-        let container = if fragmented { &MFTranscodeContainerType_FMPEG4 } else { &MFTranscodeContainerType_MPEG4 };
-        attrs.SetGUID(&MF_TRANSCODE_CONTAINERTYPE, container).map_err(e("container"))?;
+        attrs.SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MPEG4).map_err(e("container"))?;
         let sink = MFCreateSinkWriterFromURL(&HSTRING::from(path.as_os_str()), None, &attrs).map_err(e("sink writer"))?;
 
         let out = video_type(&MFVideoFormat_H264, width, height).map_err(e("video type"))?;
@@ -481,10 +481,36 @@ fn finish(tx: &mpsc::Sender<Msg>, writer: Box<Writer>, segment: bool) {
         };
         let path = writer.path.clone();
         drop(writer);
+        if !segment && ok {
+            recorded(&path, start, end);
+        }
         let _ = tx.send(Msg::Finished { path, start, end, ok, segment });
     });
     if let Err(e) = spawned {
         tracing::warn!(error = %e, "fernet: clips: no thread to finish a file");
+    }
+}
+
+/// Logs a recording's length as a player reads it, beside how long it ran
+/// (they differ when its frames are timed wrong).
+fn recorded(path: &Path, start: i64, end: i64) {
+    let ran = (end - start) as f64 / 10_000_000.0;
+    match file_seconds(path) {
+        Some(file) if (file - ran).abs() > 1.0 + ran * 0.02 => {
+            tracing::warn!(path = %path.display(), ran, file, "fernet: clips: recording saved, but its length is off");
+        }
+        file => tracing::info!(path = %path.display(), ran, ?file, "fernet: clips: recording saved"),
+    }
+}
+
+/// A file's length as Media Foundation reads it, in seconds.
+fn file_seconds(path: &Path) -> Option<f64> {
+    // SAFETY: a reader of ours, asked for one attribute.
+    unsafe {
+        let reader = MFCreateSourceReaderFromURL(&HSTRING::from(path.as_os_str()), None).ok()?;
+        let value = reader.GetPresentationAttribute(MF_SOURCE_READER_MEDIASOURCE.0 as u32, &MF_PD_DURATION).ok()?;
+        let ticks = u64::try_from(&value).ok()?;
+        Some(ticks as f64 / 10_000_000.0)
     }
 }
 
@@ -693,7 +719,7 @@ impl Recorder {
         self.counter += 1;
         let path = self.folder.join(format!("seg-{:05}.mp4", self.counter));
         let s = settings();
-        match make_writer(&path, &d.manager, d.width, d.height, s.mbps, self.audio, false) {
+        match make_writer(&path, &d.manager, d.width, d.height, s.mbps, self.audio) {
             Ok(w) => Some(w),
             Err(e) => {
                 tracing::warn!(error = %e, "fernet: clips: replay buffer off");
@@ -721,7 +747,7 @@ impl Recorder {
                 let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
             }
             let manager = manager;
-            let made = make_writer(&path, &manager.0, w, h, settings().mbps, audio, false);
+            let made = make_writer(&path, &manager.0, w, h, settings().mbps, audio);
             let _ = tx.send(Msg::Ready(made));
         });
         if spawned.is_err() {
@@ -837,7 +863,7 @@ impl Recorder {
         let s = settings();
         let _ = std::fs::create_dir_all(&s.folder);
         let path = s.folder.join(format!("FERNET Grabacion {}.mp4", stamp()));
-        match make_writer(&path, &d.manager, d.width, d.height, s.mbps, self.audio, true) {
+        match make_writer(&path, &d.manager, d.width, d.height, s.mbps, self.audio) {
             Ok(w) => {
                 self.recording = Some(w);
                 RECORDING.store(true, Ordering::Release);
@@ -862,7 +888,15 @@ impl Recorder {
         RECORDING_SINCE.store(0, Ordering::Release);
         if now_here {
             // SAFETY: the writer's own call.
-            let _ = unsafe { writer.sink.Finalize() };
+            let finished = unsafe { writer.sink.Finalize() };
+            match finished {
+                Ok(()) => {
+                    if let Some(start) = writer.start {
+                        recorded(&writer.path, start, writer.last_t + FRAME);
+                    }
+                }
+                Err(e) => tracing::warn!(error = %e, "fernet: clips: recording not finished"),
+            }
             return;
         }
         let line = format!("Grabacion guardada ({}:{:02})", seconds / 60, seconds % 60);
@@ -933,7 +967,7 @@ fn make_allocator(manager: &IMFDXGIDeviceManager, width: u32, height: u32) -> wi
         MFCreateAttributes(&mut attrs, 2)?;
         let attrs = attrs.ok_or_else(windows::core::Error::empty)?;
         attrs.SetUINT32(&MF_SA_D3D11_BINDFLAGS, (D3D11_BIND_RENDER_TARGET.0 | D3D11_BIND_SHADER_RESOURCE.0) as u32)?;
-        allocator.InitializeSampleAllocatorEx(4, 16, &attrs, &frame_type(width, height)?)?;
+        allocator.InitializeSampleAllocatorEx(4, 24, &attrs, &frame_type(width, height)?)?;
         Ok(allocator)
     }
 }

@@ -16,8 +16,9 @@
 //!   files in the temporary folder ([`encode`]'s segments). A clip
 //!   (View + RB, Alt + F8) joins the last `FERNET_CLIP_SECONDS` of them
 //!   into one file (`remux`, no new encoding).
-//! - A recording (View + LB, Alt + F7) writes to its own file until it is
-//!   stopped; fragmented MP4, so that a file cut short by a crash still plays.
+//! - A recording (View + LB, Alt + F7) writes to its own MP4 until it is
+//!   stopped. Its file is closed on the way out, and also when the game
+//!   crashes ([`on_crash`]): an MP4 left open does not play.
 //! - A screenshot (View + Y, Alt + F6): the next frame as a PNG.
 //!
 //! Everything goes to `FERNET_CLIPS_DIR` (the launcher's choice; Videos\FERNET
@@ -193,6 +194,23 @@ pub fn shutdown(wait: std::time::Duration) {
     let (tx, rx) = mpsc::channel();
     send(encode::Msg::Shutdown(tx));
     let _ = rx.recv_timeout(wait);
+}
+
+/// The game is dying (an exception nothing handles, an abort): a recording
+/// in progress is closed so that its file plays. Waits a few seconds at
+/// most, and never for a lock another thread holds.
+pub fn on_crash() {
+    static ONCE: AtomicBool = AtomicBool::new(false);
+    if !RECORDING.load(Ordering::Acquire) || ONCE.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let Some(sender) = SENDER.get() else { return };
+    let Ok(sender) = sender.try_lock() else { return };
+    let (tx, rx) = mpsc::channel();
+    if sender.send(encode::Msg::Shutdown(tx)).is_ok() {
+        drop(sender);
+        let _ = rx.recv_timeout(std::time::Duration::from_secs(4));
+    }
 }
 
 fn broken_note() -> bool {
