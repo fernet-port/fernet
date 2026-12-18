@@ -93,10 +93,12 @@ function graphicsPresets() {
     if (graphicsKeys.has(key)) mineSettings[key] = value
   }
   if (mine && Object.keys(mine.settings ?? {}).length) {
-    const gain = mine.gain_fps > 0.5 ? t('+{0} fps', Math.round(mine.gain_fps)) : ''
+    const gain = (mine.gain_fps ?? 0) > 0.5 ? t('+{0} fps', Math.round(mine.gain_fps ?? 0)) : ''
+    const origin = mine.imported ? t('From a friend ({0})', shortDate(mine.when)) : t('F12 test of {0}', shortDate(mine.when))
+    const count = mine.imported ? t('{0} settings', Object.keys(mine.settings).length) : t('{0} changes', mine.changes.length)
     list.push({
       id: 'mypc', label: 'My PC',
-      description: [t('F12 test of {0}', shortDate(mine.when)), gain, t('{0} changes', mine.changes.length)].filter(Boolean).join(' · '),
+      description: [origin, gain, count].filter(Boolean).join(' · '),
       launch: {}, settings: mineSettings,
     })
   }

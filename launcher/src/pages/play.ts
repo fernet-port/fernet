@@ -1,3 +1,4 @@
+import { capturesHtml } from '../fernet-extras'
 import { backendText } from '../backend-text'
 import { icons, segmentedTitleControls } from '../controls'
 import { updateFrameMetrics } from '../frameMetrics'
@@ -289,6 +290,10 @@ function renderAside(): string {
     <section class="fx-card">
       <h2 class="section-title">Tus partidas</h2>
       <div id="fx-sessions">${sessionsHtml()}</div>
+    </section>
+    <section class="fx-card">
+      <h2 class="section-title">Clips y capturas</h2>
+      <div id="fx-captures">${capturesHtml()}</div>
     </section>
   </aside>`
 }

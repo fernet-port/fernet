@@ -198,7 +198,17 @@ pub(crate) fn hide_top() {
 
 /// FERNET: a note in the middle of the top (the benchmark's progress).
 pub fn show_note(panel: Panel) {
+    NOTES.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
     put(Place::Top, panel);
+}
+
+/// FERNET: notes shown at the top so far ([`show_note`]): a note taken away
+/// later is taken only if nothing else was shown meanwhile.
+static NOTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// FERNET: how many notes [`show_note`] has shown.
+pub fn notes_shown() -> u64 {
+    NOTES.load(std::sync::atomic::Ordering::Acquire)
 }
 
 /// FERNET: takes the note at the top away.

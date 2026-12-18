@@ -101,6 +101,22 @@ pub struct LaunchOptions {
     pub fps_guard: bool,
     /// FERNET: in-game panels over a frosted copy of the game.
     pub overlay_glass: bool,
+    /// FERNET: the replay buffer for clips (View + RB, Alt + F8).
+    pub clips: bool,
+    /// FERNET: a clip's length in seconds ("15", "30", "60", "90").
+    pub clip_seconds: String,
+    /// FERNET: "liviana", "normal" or "alta" (10, 16 or 24 Mbps).
+    pub clip_quality: String,
+    /// FERNET: the clips' sound: "juego", "todo" or "no".
+    pub clips_audio: String,
+    /// FERNET: where clips, recordings and screenshots go; empty: Videos\FERNET.
+    pub clips_dir: String,
+    /// FERNET: the frame cap fixed at 30 (`LARP_FRAME_RATE`).
+    pub lock30: bool,
+    /// FERNET: the small frame counter in the corner from the start.
+    pub fps_counter: bool,
+    /// FERNET: the launcher opens in TV mode (full screen, pad).
+    pub tv_mode: bool,
     pub hide_pipeline_banner: bool,
     pub auto_minimize: bool,
     pub game_language: String,
@@ -146,6 +162,14 @@ impl Default for LaunchOptions {
             discord_presence: true,
             fps_guard: true,
             overlay_glass: true,
+            clips: true,
+            clip_seconds: "30".into(),
+            clip_quality: "normal".into(),
+            clips_audio: "juego".into(),
+            clips_dir: String::new(),
+            lock30: false,
+            fps_counter: false,
+            tv_mode: false,
             hide_pipeline_banner: false,
             auto_minimize: true,
             game_language: "auto".into(),

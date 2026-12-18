@@ -14,11 +14,14 @@ use std::{collections::VecDeque, fmt::Write, path::Path};
 use tauri::{State, async_runtime};
 
 // The repository disables blank issues. Use the bug form's actual field IDs.
+// FERNET: our repository's form (`.github/ISSUE_TEMPLATE/bug_report.yml`).
 pub(crate) const ISSUE_URL: &str = concat!(
-    "https://github.com/skuza-oss/vodka/issues/new?template=bug_report.yml",
-    "&title=The%20game%20closed%20unexpectedly",
-    "&what=The%20game%20closed%20unexpectedly.%20See%20diagnostics%20below.",
-    "&logs=Review%20and%20paste%20the%20copied%20diagnostics%20here."
+    "https://github.com/fernet-port/fernet/issues/new?template=bug_report.yml",
+    "&title=El%20juego%20se%20cerr%C3%B3%20de%20golpe",
+    "&version=",
+    env!("CARGO_PKG_VERSION"),
+    "&que-pasa=El%20juego%20se%20cerr%C3%B3%20de%20golpe.%20Abajo%20va%20el%20diagn%C3%B3stico%20(diagnostics).",
+    "&registro=Peg%C3%A1%20ac%C3%A1%20el%20diagn%C3%B3stico%20copiado%20(paste%2C%20Ctrl%2BV)."
 );
 
 const MAX_LINES: usize = 100;

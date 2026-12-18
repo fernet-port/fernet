@@ -380,6 +380,15 @@ pub fn guard_view(key: &str) -> Option<(Vec<(&'static str, f64)>, Option<f64>)> 
     Some((choices, value))
 }
 
+/// FERNET: whether option `key` takes a change at once (not at the next
+/// frame reset or start) and is not fixed by the environment.
+pub fn guard_live(key: &str) -> bool {
+    let guard = state();
+    guard.as_ref().is_some_and(|s| {
+        s.opts.iter().any(|o| o.def.key == key && o.env.is_none() && matches!(o.def.when, larp_game::settings::When::Now))
+    })
+}
+
 /// FERNET: where settings.ini is, and every option the file sets, with the
 /// text written for it.
 pub fn file_view() -> Option<(PathBuf, Vec<(&'static str, &'static str)>)> {
@@ -711,6 +720,7 @@ fn options(path: &Path, file: &file::File) -> Vec<Opt> {
 
 fn install(path: PathBuf, file: file::File, opts: Vec<Opt>) {
     crate::fernet_guard::start();
+    crate::fernet_bench::suggest_first_time();
     let set: Vec<String> = opts
         .iter()
         .filter(|o| o.wanted.is_some())

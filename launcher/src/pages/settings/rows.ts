@@ -14,6 +14,8 @@ import { esc } from '../../ui'
 import { renderKeybindsTab } from '../keybinds'
 import { renderLauncherRows } from '../settings-launcher-rows'
 import { renderDlssRuntimeCallouts, renderUpscalingPreset } from './presets'
+import { clipsTabFields } from '../../controls'
+import { renderClipsFolderRow } from '../../fernet-extras'
 import { renderProfiles } from './profiles'
 import type { Section } from './sections'
 
@@ -152,8 +154,14 @@ function group(label: string, contents: string): string {
 
 export function renderSection(section: Section, filtering: boolean): string {
   switch (section.id) {
-    case 'fernet':
-      return (filtering ? '' : renderProfiles()) + group('FERNET', fields(section.keys.filter(key => key !== 'profiles')))
+    case 'fernet': {
+      const own = section.keys.filter(key => !['profiles', 'shareProfile', 'clipsFolder'].includes(key) && !clipsTabFields.includes(key))
+      const clips = section.keys.filter(key => clipsTabFields.includes(key))
+      const folder = !filtering || section.keys.includes('clipsFolder') ? renderClipsFolderRow() : ''
+      return (filtering ? '' : renderProfiles())
+        + (own.length ? group('FERNET', fields(own)) : '')
+        + (clips.length || folder ? group('Clips and recording', fields(clips) + folder) : '')
+    }
     case 'upscaling':
       return (filtering ? '' : renderUpscalingPreset() + renderDlssRuntimeCallouts()) + fields(section.keys)
     case 'keybinds':

@@ -291,6 +291,7 @@ dependencies = [
  "smallvec",
  "tracing",
  "windows",
+ "windows-core",
  "windows-sys",
  "zlib-rs",
 ]

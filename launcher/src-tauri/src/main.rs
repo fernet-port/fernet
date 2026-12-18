@@ -7,6 +7,7 @@ mod cpu;
 mod diagnostics;
 mod first_run;
 mod discord;
+mod fernet_extras;
 mod game_shortcut;
 mod play_stats;
 mod hardware;
@@ -517,7 +518,8 @@ async fn install_update(
 /// Community links the launcher may open. Only these fixed URLs are accepted.
 const COMMUNITY_LINKS: &[(&str, &str)] = &[
     ("sdk-license", "https://learn.microsoft.com/legal/windows-sdk/license"),
-    ("releases", "https://github.com/skuza-oss/vodka/releases"),
+    ("releases", "https://github.com/fernet-port/fernet/releases"),
+    ("report-issue", diagnostics::ISSUE_URL),
     ("larpcity-releases", "https://github.com/larpcity/larp/releases"),
     ("nvidia-driver", "https://www.nvidia.com/en-us/geforce/drivers/"),
 ];
@@ -728,6 +730,12 @@ fn main() {
             shortcut::remove_desktop_shortcut,
             load_settings,
             load_f12_profile,
+            fernet_extras::list_captures,
+            fernet_extras::open_clips_folder,
+            fernet_extras::open_capture,
+            fernet_extras::export_profile,
+            fernet_extras::import_profile,
+            fernet_extras::daily_save_backup,
             save_settings,
             load_bindings,
             save_bindings,

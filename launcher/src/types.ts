@@ -55,6 +55,14 @@ export interface LaunchOptions {
   discordPresence: boolean
   fpsGuard: boolean
   overlayGlass: boolean
+  clips: boolean
+  clipSeconds: string
+  clipQuality: string
+  clipsAudio: string
+  clipsDir: string
+  lock30: boolean
+  fpsCounter: boolean
+  tvMode: boolean
   hidePipelineBanner: boolean
   autoMinimize: boolean
   gameLanguage: string
@@ -269,6 +277,6 @@ export interface SaveSource {
 export interface F12Result { key: string; to: string; label: string; fps: number; ms?: number; clear?: boolean }
 /** FERNET: the files F12 writes beside settings.ini. */
 export interface F12Data {
-  miPc: { when: number; gain_fps: number; changes: F12Result[]; settings: Record<string, string> } | null
+  miPc: { when: number; gain_fps: number | null; changes: F12Result[]; settings: Record<string, string>; imported?: boolean; gpu?: string } | null
   f12: { when: number; base_ms: number; results: F12Result[] } | null
 }

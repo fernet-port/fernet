@@ -1,3 +1,5 @@
+import { dailySaveBackup, openImportProfile, refreshCaptures, runClipsAction, shareProfile, showNewsOnce } from './fernet-extras'
+import { enterTvMode } from './tv-mode'
 import { requiredSetupFailure, syncRunnerControls } from './runner-settings'
 import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip } from './actionbar'
 import { applyGraphicsPreset } from './graphics-presets'
@@ -545,6 +547,26 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'dismiss-fit':
       handleFitAction(name)
       break
+    case 'open-clips-folder':
+    case 'open-capture':
+    case 'pick-clips-dir':
+    case 'reset-clips-dir':
+      await runClipsAction(name, triggerBtn)
+      break
+    case 'share-profile':
+      await shareProfile()
+      break
+    case 'import-profile':
+      openImportProfile()
+      break
+    case 'report-crash':
+      await runLogAction('copy-diagnostics', triggerBtn)
+      await runLogAction('report-issue', triggerBtn)
+      setNotice('Se copió el diagnóstico. En el reporte de GitHub, pegalo con Ctrl+V donde dice "Registro".')
+      break
+    case 'tv-mode':
+      enterTvMode()
+      break
     case 'graphics-preset':
       applyGraphicsPreset(triggerBtn?.dataset.profile ?? '')
       break
@@ -710,6 +732,10 @@ function mountShell(): void {
           ).join('')}
         </nav>
         <div class="fx-top-right" data-tauri-drag-region>
+          <button type="button" class="btn sm ghost fx-tv-btn" data-action="tv-mode" title="Modo TV: pantalla completa, con el joystick">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <span>Modo TV</span>
+          </button>
           ${updateMenu()}
           <div class="win-controls" role="group" aria-label="${tx('Window controls')}">
             <button type="button" class="win-btn" data-action="win-min" title="${tx('Minimize')}" aria-label="${tx('Minimize window')}">${icons.winMin}</button>
@@ -777,6 +803,10 @@ function mountShell(): void {
   void loadLogo()
   void loadF12()
   void refreshStats()
+  void refreshCaptures()
+  void dailySaveBackup()
+  window.setTimeout(showNewsOnce, 600)
+  if (state.config.launch.tvMode) window.setTimeout(() => enterTvMode(), 50)
 }
 
 async function changeLanguage(value: string): Promise<void> {

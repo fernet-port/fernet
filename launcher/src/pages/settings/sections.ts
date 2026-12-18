@@ -1,5 +1,5 @@
 import {
-  advancedEngineFields, advancedOverrideFields, dualsenseFields, fernetTabFields, gameTabLaunchFields,
+  advancedEngineFields, advancedOverrideFields, clipsTabFields, dualsenseFields, fernetTabFields, gameTabLaunchFields,
   gameTabPathKeys, graphicsTabFields, keybindGroups, postfxFields, settingsTabs, upscalingTabFields, worldFields,
 } from '../../controls'
 import type { Definition, SettingsTab } from '../../types'
@@ -9,7 +9,7 @@ export type Section = { id: SettingsTab; label: string; keys: string[] }
 
 export function settingsSections(definitions: Iterable<Definition>, overrides: readonly string[] = []): Section[] {
   const sections: Record<SettingsTab, string[]> = {
-    fernet: ['profiles', ...fernetTabFields],
+    fernet: ['profiles', 'shareProfile', ...fernetTabFields, ...clipsTabFields, 'clipsFolder'],
     graphics: graphicsTabFields,
     upscaling: upscalingTabFields,
     quality: worldFields,

@@ -222,6 +222,8 @@ pub fn shutdown() {
         haptics::stop();
         playstation::stop_rumble();
     }
+    // FERNET: a recording in progress ends with its file closed.
+    larp_gpu::fernet_clips::shutdown(std::time::Duration::from_secs(3));
 }
 
 pub(crate) fn note_input(input: LastInput) {
@@ -392,6 +394,115 @@ fn perf_key(mut keys: Vec<KeyState>) -> Vec<KeyState> {
     keys
 }
 
+/// FERNET: clips, recordings and screenshots (`larp_gpu::fernet_clips`),
+/// and the performance test from the pad.
+///
+/// On a pad, with View held: RB saves the last seconds as a clip, LB starts
+/// or stops a recording, Y saves a screenshot and X starts the performance
+/// test (as F12). View alone still reaches the title: a press let go before
+/// [`VIEW_HOLD`] without any of those is given to it as a short press when
+/// let go, and one held longer from then on. The buttons pressed with View
+/// stay away from the title until they are let go.
+///
+/// On the keyboard: Alt + F6 screenshot, Alt + F7 recording, Alt + F8 clip
+/// (F6, F7 and F8 alone are taken already); the F key never reaches the
+/// title or the F10 menu while Alt is down.
+fn capture_input(mut pad: PadState, mut keys: Vec<KeyState>) -> (PadState, Vec<KeyState>) {
+    use larp_gpu::fernet_clips as clips;
+    use std::sync::Mutex;
+    use std::time::{Duration, Instant};
+    const VIEW_HOLD: Duration = Duration::from_millis(350);
+    const VIEW_TAP: Duration = Duration::from_millis(120);
+    struct View {
+        since: Option<Instant>,
+        used: bool,
+        passing: bool,
+        tap_until: Option<Instant>,
+        prev: u32,
+        swallow: u32,
+    }
+    static STATE: Mutex<View> =
+        Mutex::new(View { since: None, used: false, passing: false, tap_until: None, prev: 0, swallow: 0 });
+    static KEYS_HELD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+    // Keyboard.
+    const F_KEYS: [u8; 3] = [0x75, 0x76, 0x77]; // F6, F7, F8
+    let alt = keys.iter().any(|k| matches!(k.virtual_key, 0x12 | 0xA4 | 0xA5));
+    let mut held = 0u32;
+    for (n, vk) in F_KEYS.iter().enumerate() {
+        if keys.iter().any(|k| k.virtual_key == *vk) {
+            held |= 1 << n;
+        }
+    }
+    let pressed = held & !KEYS_HELD.swap(held, Ordering::AcqRel);
+    if alt {
+        if pressed & 1 != 0 {
+            clips::screenshot();
+        }
+        if pressed & 2 != 0 {
+            clips::toggle_recording();
+        }
+        if pressed & 4 != 0 {
+            clips::save_clip();
+        }
+        keys.retain(|k| !F_KEYS.contains(&k.virtual_key));
+    }
+
+    // Pad: not while the performance test's list takes it.
+    let mut st = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    if crate::fernet_bench::choosing() {
+        *st = View { since: None, used: false, passing: false, tap_until: None, prev: pad.buttons, swallow: 0 };
+        return (pad, keys);
+    }
+    let raw = pad.buttons;
+    let now = Instant::now();
+    let new = raw & !st.prev;
+    st.prev = raw;
+    if raw & VIEW != 0 {
+        if st.since.is_none() {
+            st.since = Some(now);
+            st.used = false;
+            st.passing = false;
+        }
+        let since = st.since.unwrap_or(now);
+        let combos: [(u32, fn()); 4] = [
+            (RIGHT_SHOULDER, clips::save_clip),
+            (LEFT_SHOULDER, clips::toggle_recording),
+            (Y, clips::screenshot),
+            (X, crate::fernet_bench::toggle),
+        ];
+        for (button, act) in combos {
+            if new & button != 0 {
+                act();
+                st.used = true;
+                st.swallow |= button;
+            }
+        }
+        // View + Menu is the F10 menu's: no short View after it.
+        if raw & MENU != 0 {
+            st.used = true;
+        }
+        if !st.used && !st.passing && now.duration_since(since) >= VIEW_HOLD {
+            st.passing = true;
+        }
+        if !st.passing {
+            pad.buttons &= !VIEW;
+        }
+    } else if st.since.take().is_some() && !st.used && !st.passing {
+        st.tap_until = Some(now + VIEW_TAP);
+    }
+    if let Some(until) = st.tap_until {
+        if now < until {
+            pad.buttons |= VIEW;
+        } else {
+            st.tap_until = None;
+        }
+    }
+    st.swallow &= raw;
+    pad.buttons &= !st.swallow;
+    (pad, keys)
+}
+
 /// FERNET: F12 starts or stops the performance test (`crate::fernet_bench`).
 fn bench_key(mut keys: Vec<KeyState>) -> Vec<KeyState> {
     const F12: u8 = 0x7B;
@@ -487,6 +598,7 @@ fn hotkeys_and_menu(
     back: crate::settings::BackPads,
     chord: bool,
 ) -> (PadState, Vec<KeyState>) {
+    let (pad, keys) = capture_input(pad, keys);
     let (pad, keys) = bench_choice(pad, bench_key(perf_key(keys)));
     let (pad, keys) = menu_input(pad, keys, back, chord);
     (pad, alert_key(keys))

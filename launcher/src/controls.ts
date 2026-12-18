@@ -206,6 +206,64 @@ export const launchFields: LaunchFieldMeta[] = [
     control: 'toggle',
   },
   {
+    key: 'lock30',
+    label: '30 fps fixed',
+    description: 'Caps the game at 30 fps with even frames. Smoother than jumping between 25 and 40, above all on a TV.',
+    control: 'toggle',
+  },
+  {
+    key: 'fpsCounter',
+    label: 'Small fps counter',
+    description: 'Shows only the frame rate, small, in a corner (and REC while recording). F9 cycles counter, panel and full panel.',
+    control: 'toggle',
+  },
+  {
+    key: 'clips',
+    label: 'Clips',
+    description: 'Keeps the last seconds ready to save as a clip: View + RB on the controller, Alt + F8 on the keyboard. Uses the card\'s video encoder, not the game\'s power. View + LB records, View + Y takes a screenshot.',
+    control: 'toggle',
+  },
+  {
+    key: 'clipSeconds',
+    label: 'Clip length',
+    description: 'How much of what just happened a clip keeps.',
+    control: 'select',
+    choices: [
+      ['15', '15 seconds'],
+      ['30', '30 seconds'],
+      ['60', '1 minute'],
+      ['90', '1 and a half minutes'],
+    ],
+  },
+  {
+    key: 'clipQuality',
+    label: 'Video quality',
+    description: 'Higher quality makes bigger files. It does not change the game\'s frame rate.',
+    control: 'select',
+    choices: [
+      ['liviana', 'Light (10 Mbps)'],
+      ['normal', 'Normal (16 Mbps)'],
+      ['alta', 'High (24 Mbps)'],
+    ],
+  },
+  {
+    key: 'clipsAudio',
+    label: 'Clip sound',
+    description: 'Only the game leaves out Discord, music and other apps.',
+    control: 'select',
+    choices: [
+      ['juego', 'Only the game'],
+      ['todo', 'Everything on the PC'],
+      ['no', 'No sound'],
+    ],
+  },
+  {
+    key: 'tvMode',
+    label: 'Open in TV mode',
+    description: 'The launcher opens full screen, with big letters, to use with the controller from the couch.',
+    control: 'toggle',
+  },
+  {
     key: 'overlayGlass',
     label: 'Glass panels',
     description: 'The in-game panels (F9, F10, F12) show the game blurred behind them. Turn it off if they look black or flicker.',
@@ -545,7 +603,8 @@ export const upscalingTabFields: string[] = [
 
 /** Game & everyday paths tab (launch preference + core user directories). */
 /** FERNET: the first section of Settings, under the profiles. */
-export const fernetTabFields: string[] = ['fpsGuard', 'overlayGlass', 'discordPresence']
+export const fernetTabFields: string[] = ['fpsGuard', 'lock30', 'fpsCounter', 'overlayGlass', 'discordPresence', 'tvMode']
+export const clipsTabFields: string[] = ['clips', 'clipSeconds', 'clipQuality', 'clipsAudio']
 export const gameTabLaunchFields: string[] = ['gameLanguage', 'autoMinimize', 'skipIntro', 'weatherFix', 'rainFix', 'rain_fix']
 export const gameTabPathKeys: (keyof Paths)[] = ['gameDir', 'larpExe', 'dataDir', 'cacheDir', 'bindings']
 

@@ -3,6 +3,35 @@
 FERNET es un fork de VODKA 0.7.6. Debajo de las versiones de FERNET sigue,
 sin cambios, el historial de VODKA.
 
+## 0.8.0 - Clips, modo TV y 30 fps fijos
+
+**Se instala sola** desde el launcher 0.7.0. Como el motor se vuelve a compilar, el juego prepara los shaders una vez.
+
+### Clips, grabación y capturas (`fernet_clips`)
+- **Con el codificador de video de la placa** (el mismo chip que usa ShadowPlay, aparte del que dibuja el juego): en cada cuadro, antes de los paneles de FERNET, la imagen se copia y se achica a 1920×1080 como máximo en una textura compartida con un dispositivo D3D11 propio (una copia y un dibujo, ~0,1 ms de la placa). Media Foundation la convierte y la codifica en H.264 con la placa; nunca con el procesador: si la PC no tiene un codificador por hardware, no graba y lo avisa.
+- **Clip (View + RB, Alt + F8):** el motor va guardando segmentos de 10 s en la carpeta temporal y, al pedir un clip, une los últimos 15/30/60/90 s en un MP4 sin volver a codificar.
+- **Grabación (View + LB, Alt + F7):** un MP4 fragmentado propio, que se puede ver aunque el juego se cierre de golpe. Al salir del juego se cierra bien.
+- **Captura (View + Y, Alt + F6):** el siguiente cuadro como PNG.
+- **Sonido:** solo el del juego (captura del proceso de Windows 10 2004 o posterior) o, a elección, todo lo de la PC; AAC 160 kbps.
+- Todo va a `Videos\FERNET` o a la carpeta que elijas. Un cartel arriba confirma cada cosa.
+- **View sigue funcionando en el juego:** si lo soltás rápido sin otro botón, el juego lo recibe al soltarlo; si lo mantenés, el juego lo recibe a los 350 ms.
+
+### Rendimiento
+- **30 fps fijos:** el límite del juego clavado en 30 (`LARP_FRAME_RATE=30`), con cuadros parejos.
+- **Sostener 30 fps, segundo escalón:** con la distancia de dibujado ya en su mínimo, baja de a una (hasta 3) las opciones que **tu** prueba F12 midió como ahorro claro y que dejaste como estaban, la de más ahorro primero. Cuando sobra margen las devuelve antes que la distancia. Todo en vivo, sin tocar `settings.ini`.
+- **Contador de fps chiquito:** F9 ahora pasa por contador → panel → panel completo. El contador muestra solo los fps y `REC m:ss` mientras grabás. Se puede dejar prendido desde el launcher.
+- **Primera vez en una PC:** a los 3 minutos de juego, si nunca se corrió F12, un cartel lo sugiere. La prueba también arranca con **View + X**.
+
+### Launcher
+- **Modo TV:** pantalla completa con letras grandes, para el joystick (cruceta o palanca, A elige, B sale, Menú juega): Jugar, los perfiles, Sostener 30 / 30 fps fijos / Clips / Contador y la carpeta de clips. Se abre con el botón **Modo TV** o siempre, desde Ajustes.
+- **Ajustes → FERNET:** las opciones nuevas y la sección **Clips y grabación** (duración, calidad 10/16/24 Mbps, sonido, carpeta).
+- **Compartir perfil:** "Copiar código de Mi PC" genera un texto `FERNET1-…` para pasarle a un amigo, y "Usar código de un amigo" lo carga como tu perfil Mi PC.
+- **Resumen de la última partida** en Jugar: gráfico de fps, promedio, fps en la ciudad, peores momentos, % del tiempo cerca de 30, tiempo en la ciudad, cambios de Sostener 30 y lo que guardaste.
+- **Clips y capturas** en Jugar: los últimos, para abrirlos con un clic.
+- **Novedades:** después de actualizarse, el launcher muestra una vez qué hay de nuevo.
+- **Reportar en GitHub:** si el juego se cierra de golpe, copia el diagnóstico y abre el formulario de FERNET con la versión ya puesta. El link de versiones apunta a FERNET.
+- **Copia diaria de partidas:** una vez por día, si cambiaron, una copia más en Partidas (la de antes de cada actualización ya estaba).
+
 ## 0.7.0 - Sostener 30 fps, perfil "Mi PC" y Ajustes nuevos
 
 **Se instala sola** desde el launcher 0.6.2. Como el motor se vuelve a compilar, el juego prepara los shaders una vez.

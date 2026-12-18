@@ -43,6 +43,10 @@ export function renderProfiles(): string {
     <h3 class="adv-section-title">${tx('Profiles')}</h3>
     <div class="fx-profiles" role="radiogroup" aria-label="${tx('Profiles')}">${cards.join('')}</div>
     <p class="setting-desc fx-profiles-note">${tx(current ? 'Profiles change graphics only: resolution, controls and the frame cap stay as they are.' : 'Your current mix matches no profile.')}</p>
+    <div class="fx-share" data-setting-key="shareProfile">
+      <button type="button" class="btn sm" data-action="share-profile"${state.f12?.miPc ? '' : ' disabled'} title="${tx('Copies a code with your My PC profile to paste to a friend with the same card.')}">${tx('Copy My PC code')}</button>
+      <button type="button" class="btn sm ghost" data-action="import-profile">${tx('Use a friend\'s code')}</button>
+    </div>
   </div>`
 }
 

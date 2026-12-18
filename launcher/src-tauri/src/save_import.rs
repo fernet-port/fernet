@@ -31,6 +31,8 @@ enum Reason {
     Import(String),
     Restore,
     Update(String),
+    /// FERNET: the daily automatic backup.
+    Daily,
 }
 
 impl Reason {
@@ -40,6 +42,7 @@ impl Reason {
             Self::Import(source) => format!("Before import from {source}"),
             Self::Restore => "Before restore".into(),
             Self::Update(version) => format!("Before update to v{version}"),
+            Self::Daily => "Daily backup".into(),
         }
     }
 
@@ -1019,4 +1022,51 @@ mod tests {
         assert!(import_saves(&source, &current).is_err());
         assert_unchanged(&title);
     }
+}
+
+/// FERNET: a backup of the saves if they changed since the newest backup and
+/// that one is a day old or more. `true` if one was made.
+pub(crate) fn daily_backup(data_dir: &Path) -> Result<bool> {
+    let dir = crate::config::data_dir(data_dir)?;
+    let title = dir.join(TITLE);
+    let saves = title.join("saves");
+    if !saves.is_dir() {
+        return Ok(false);
+    }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let newest = backup::list(&title)?.first().map(|b| b.created);
+    if newest.is_some_and(|at| now.saturating_sub(at) < 24 * 60 * 60) {
+        return Ok(false);
+    }
+    // Saves untouched since the newest backup: nothing new to keep.
+    let changed = newest_file(&saves);
+    if let (Some(at), Some(changed)) = (newest, changed)
+        && changed <= at
+    {
+        return Ok(false);
+    }
+    backup::snapshot(&title, Reason::Daily)?;
+    Ok(true)
+}
+
+/// Seconds since 1970 of the newest file under `dir`.
+fn newest_file(dir: &Path) -> Option<u64> {
+    let mut newest = None;
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for entry in fs::read_dir(&d).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                stack.push(path);
+            } else if let Some(at) = entry
+                .metadata()
+                .ok()
+                .and_then(|m| m.modified().ok())
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            {
+                newest = newest.max(Some(at.as_secs()));
+            }
+        }
+    }
+    newest
 }

@@ -21,25 +21,28 @@
 
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 
-/// The panel's size: off, simple (FPS, frame time, 1% low), or full.
+/// The panel's size: off, FERNET's mini counter (the frame rate, and a
+/// recording's time), simple (FPS, frame time, 1% low), or full.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Size {
     Off = 0,
-    Simple = 1,
-    Full = 2,
+    Mini = 1,
+    Simple = 2,
+    Full = 3,
 }
 
 impl Size {
     pub fn of(n: u32) -> Size {
-        match n % 3 {
-            1 => Size::Simple,
-            2 => Size::Full,
+        match n % 4 {
+            1 => Size::Mini,
+            2 => Size::Simple,
+            3 => Size::Full,
             _ => Size::Off,
         }
     }
 }
 
-/// Presses of F9 so far (`Size::of(TOGGLES)` cycles Off -> Simple -> Full -> Off);
+/// Presses of F9 so far (`Size::of(TOGGLES)` cycles Off -> Mini -> Simple -> Full -> Off);
 /// [`UNREAD`] until the environment was read.
 static TOGGLES: AtomicU32 = AtomicU32::new(UNREAD);
 const UNREAD: u32 = u32::MAX;
@@ -52,7 +55,8 @@ fn toggles() -> u32 {
     }
     let start = match std::env::var("LARP_PERF_OVERLAY").unwrap_or_default().trim().to_ascii_lowercase().as_str() {
         "" | "0" | "off" => Size::Off,
-        "mini" | "small" | "simple" => Size::Simple,
+        "mini" | "fps" => Size::Mini,
+        "small" | "simple" => Size::Simple,
         _ => Size::Full,
     };
     let _ = TOGGLES.compare_exchange(UNREAD, start as u32, Ordering::AcqRel, Ordering::Acquire);
@@ -77,7 +81,7 @@ pub fn toggle() {
             sampler::clear();
             super::hide_corner();
         }
-        Size::Simple | Size::Full => {
+        Size::Mini | Size::Simple | Size::Full => {
             // Preserve collected frame history when switching Simple -> Full
             // and force an immediate redraw on the next frame.
             if let Some(s) = held.as_mut() {
@@ -772,6 +776,18 @@ mod sampler {
             } else {
                 head.push(span(0, "-", Tone::Dim));
                 head.push(span(3, "fps", Tone::Dim));
+            }
+            // FERNET: the mini counter is the rate alone, and a recording's time.
+            if Size::of(self.toggles) == Size::Mini {
+                let mut spans = vec![span(
+                    0,
+                    if n > 0 { format!("{:.0} fps", n as f32 * 1000.0 / sum) } else { "- fps".into() },
+                    Tone::Value,
+                )];
+                if let Some(secs) = crate::fernet_clips::recording_seconds() {
+                    spans.push(span(9, format!("REC {}:{:02}", secs / 60, secs % 60), Tone::Fixed));
+                }
+                return Panel { columns: 20, rows: vec![Row { band: Band::Plain, spans }] };
             }
             let mut rows = vec![Row { band: Band::Head, spans: head }];
             if let Some([rw, rh, ow, oh]) = crate::dlss::dispatch_sizes() {

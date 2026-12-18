@@ -40,7 +40,7 @@ test('each editable launcher, title, path and binding setting has exactly one se
     ...[...launchFields, ...pathFields, ...definitions].map(f => f.key),
     ...actions, ...Object.keys(bindingDefaults),
     'theme', 'palette', 'language', 'uiScale', 'version', 'importSaves', 'driverProfile',
-    'rememberWindowState', 'desktopShortcut', 'profiles',
+    'rememberWindowState', 'desktopShortcut', 'profiles', 'shareProfile', 'clipsFolder',
   ]
   const keys = sections.flatMap(s => s.keys)
   assert.equal(keys.length, new Set(keys).size)

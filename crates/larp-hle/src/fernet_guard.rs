@@ -10,6 +10,13 @@
 //! back. The change is live and never saved: `settings.ini` keeps the
 //! player's value. A change of `draw_scale` in F10 becomes the new base, and
 //! the F12 test runs without the guard.
+//!
+//! The second step: with the distance at its floor and still short, the
+//! options the F12 test measured as a clear saving on this PC
+//! (`fernet-f12.json` beside settings.ini) and that the player left as they
+//! were are lowered one at a time, the largest saving first (at most
+//! [`EXTRAS`], only those that change at once). With room again they go
+//! back first, then the distance.
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
@@ -17,7 +24,7 @@ use std::time::{Duration, Instant};
 
 use larp_gpu::overlay;
 
-use crate::settings::{bench_set, guard_view};
+use crate::settings::{bench_set, guard_live, guard_view};
 
 const KEY: &str = "draw_scale";
 /// Steps of ten points the guard may take off the player's value.
@@ -28,17 +35,92 @@ const FLOOR: f64 = 0.40;
 const SETTLE_DOWN: Duration = Duration::from_secs(4);
 const SETTLE_UP: Duration = Duration::from_secs(8);
 
+/// Options of the second step the guard may lower.
+const EXTRAS: usize = 3;
+
 static STARTED: AtomicBool = AtomicBool::new(false);
 /// The player's value while the guard holds a lower one (for [`give_back`]).
 static LOWERED_FROM: Mutex<Option<&'static str>> = Mutex::new(None);
+/// The second step's options the guard lowered, in order: the key and the
+/// player's text.
+static LOWERED_EXTRAS: Mutex<Vec<(String, &'static str)>> = Mutex::new(Vec::new());
 
-/// Gives the player's value back now, if the guard holds a lower one: the
+/// Gives the player's values back now, if the guard holds lower ones: the
 /// F12 test measures the player's own settings.
 pub fn give_back() {
+    let extras = std::mem::take(&mut *LOWERED_EXTRAS.lock().unwrap_or_else(|e| e.into_inner()));
+    for (key, text) in extras.into_iter().rev() {
+        let _ = bench_set(&key, text);
+    }
     let Some(text) = LOWERED_FROM.lock().ok().and_then(|mut l| l.take()) else { return };
     if bench_set(KEY, text).is_ok() {
         println!("fernet-guard   distancia {text} de vuelta (prueba F12)");
     }
+}
+
+/// The second step: what the last F12 test measured as a clear saving, that
+/// changes at once and is not where the test put it; largest first.
+fn extras() -> Vec<(String, String, f64)> {
+    let Some((ini, _)) = crate::settings::file_view() else { return Vec::new() };
+    let Some(text) = ini.parent().and_then(|dir| std::fs::read_to_string(dir.join("fernet-f12.json")).ok()) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    // The file is ours (`fernet_bench`): one object a result, flat.
+    for part in text.split("{\"key\":").skip(1) {
+        let field = |name: &str| -> Option<String> {
+            let at = part.find(&format!("\"{name}\":"))? + name.len() + 3;
+            let rest = part[at..].trim_start();
+            if let Some(quoted) = rest.strip_prefix('"') {
+                Some(quoted[..quoted.find('"')?].to_string())
+            } else {
+                Some(rest[..rest.find([',', '}'])?].trim().to_string())
+            }
+        };
+        let key = part.trim_start().strip_prefix('"').and_then(|k| k.find('"').map(|end| k[..end].to_string()));
+        let (Some(key), Some(to)) = (key, field("to")) else { continue };
+        let fps: f64 = field("fps").and_then(|v| v.parse().ok()).unwrap_or(0.0);
+        let clear = field("clear").as_deref() == Some("true");
+        if !clear || fps < 0.8 || matches!(key.as_str(), "draw_scale" | "lod_scale" | "grass_lod") || !guard_live(&key) {
+            continue;
+        }
+        // Already there (the player applied it): nothing to lower.
+        let Some((choices, value)) = guard_view(&key) else { continue };
+        let at = value.map(|v| nearest(&choices, v));
+        if at.is_some_and(|i| choices[i].0.eq_ignore_ascii_case(&to)) {
+            continue;
+        }
+        found.push((key, to, fps));
+    }
+    found.sort_by(|a, b| b.2.total_cmp(&a.2));
+    found.truncate(EXTRAS);
+    found
+}
+
+/// Lowers the next option of the second step; false if none is left.
+fn lower_extra(fps: f64, busy: f32) -> bool {
+    let mut lowered = LOWERED_EXTRAS.lock().unwrap_or_else(|e| e.into_inner());
+    for (key, to, gain) in extras() {
+        if lowered.iter().any(|(k, _)| *k == key) {
+            continue;
+        }
+        let Some((choices, Some(value))) = guard_view(&key) else { continue };
+        let from = choices[nearest(&choices, value)].0;
+        if bench_set(&key, &to).is_ok() {
+            println!("fernet-guard   {fps:.1} fps (placa {busy:.0}%): {key} {from} -> {to} (F12: +{gain:.1} fps)");
+            lowered.push((key, from));
+            return true;
+        }
+    }
+    false
+}
+
+/// Gives back the last option of the second step; false if none was lowered.
+fn raise_extra(fps: f64, busy: f32) -> bool {
+    let Some((key, text)) = LOWERED_EXTRAS.lock().unwrap_or_else(|e| e.into_inner()).pop() else { return false };
+    let _ = bench_set(&key, text);
+    println!("fernet-guard   {fps:.1} fps (placa {busy:.0}%): {key} -> {text} de vuelta");
+    true
 }
 
 /// Records whether the guard now holds a value under the player's.
@@ -153,8 +235,20 @@ fn run(target: f64) {
             low = 0;
             high = 0;
         }
+        // Three seconds short at the floor: the second step.
+        if low >= 3 && now <= floor {
+            low = 0;
+            if lower_extra(fps, busy) {
+                thread::sleep(SETTLE_DOWN);
+            }
+        // Six seconds with room: the second step goes back first.
+        } else if high >= 6 && !LOWERED_EXTRAS.lock().unwrap_or_else(|e| e.into_inner()).is_empty() {
+            high = 0;
+            if raise_extra(fps, busy) {
+                thread::sleep(SETTLE_UP);
+            }
         // Three seconds short: one step down.
-        if low >= 3 && now > floor {
+        } else if low >= 3 && now > floor {
             let to = now - 1;
             if bench_set(KEY, choices[to].0).is_ok() {
                 println!("fernet-guard   {fps:.1} fps (placa {busy:.0}%): distancia {} -> {}", choices[now].0, choices[to].0);

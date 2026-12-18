@@ -12534,6 +12534,12 @@ impl Host {
     /// target heap ([`TargetViews`]), valid across draws until invalidated or
     /// evicted (and pinned for at least [`RTV_PIN_WINDOW`] calls so simultaneous
     /// targets of a draw never collide).
+    /// FERNET: the graphics queue (`crate::fernet_clips` signals behind the
+    /// present's list on it).
+    pub(crate) fn graphics_queue(&self) -> &ID3D12CommandQueue {
+        &self.queues[crate::queues::GRAPHICS]
+    }
+
     pub(crate) fn rtv(
         &self,
         slot: u32,
@@ -16526,6 +16532,14 @@ impl Host {
                     }
                 })
                 .flatten();
+            // FERNET: the frame for clips and screenshots, before the layer's
+            // panels (`crate::fernet_clips`).
+            if crate::fernet_clips::capturing() {
+                to(&mut state, D3D12_RESOURCE_STATE_COPY_SOURCE);
+                if let Some(kept) = crate::fernet_clips::record(self, list, &back, format, width, height) {
+                    copy.hold(Box::new(kept));
+                }
+            }
             // The layer's panel over the frame, if one shows (expects and leaves `back` in COPY_DEST).
             // When the overlay is hidden, skip the redundant `state -> COPY_DEST` barrier and
             // transition directly `state -> PRESENT` below.
@@ -16561,6 +16575,7 @@ impl Host {
             };
             #[cfg(feature = "diagnostics")]
             crate::passrec::rows_sent(rows, flown);
+            crate::fernet_clips::sent(self.graphics_queue());
             if let Some(panel) = overlay {
                 // Until the list that copies from it has run.
                 retire(panel);

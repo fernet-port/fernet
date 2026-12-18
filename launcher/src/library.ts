@@ -16,6 +16,23 @@ interface PlayStats {
   bestAvgFps: number | null
   lastAvgRamMb: number | null
   lastAvgVramMb: number | null
+  history?: Session[]
+}
+
+/** FERNET 0.8: one session's summary (newest first in `history`). */
+interface Session {
+  start: number
+  seconds: number
+  avgFps: number | null
+  lowFps: number | null
+  cityFps: number | null
+  held30: number | null
+  cityShare: number | null
+  guard: number
+  clips: number
+  recordings: number
+  shots: number
+  graph: number[]
 }
 
 let stats: PlayStats | null = null
@@ -140,7 +157,48 @@ export function sessionsHtml(): string {
     <div><dt>Partidas</dt><dd>${s.sessions}</dd></div>
     <div><dt>Última partida</dt><dd>${esc(last)}</dd></div>
     <div><dt>Mejor promedio</dt><dd>${esc(best)}</dd></div>
-  </dl>`
+  </dl>${lastSessionHtml(s.history?.[0])}`
+}
+
+/** The frame rate over the session: a line from 0 to 60 fps, 30 marked. */
+function sparkline(points: number[]): string {
+  if (points.length < 2) return ''
+  const w = 240
+  const h = 54
+  const x = (i: number) => (i / (points.length - 1)) * w
+  const y = (fps: number) => h - (Math.min(60, Math.max(0, fps)) / 60) * h
+  const line = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p).toFixed(1)}`).join('')
+  const area = `${line}L${w},${h}L0,${h}Z`
+  return `<svg class="fx-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="Fps de la última partida">
+    <path class="fx-spark-area" d="${area}"/>
+    <line class="fx-spark-30" x1="0" x2="${w}" y1="${y(30)}" y2="${y(30)}"/>
+    <path class="fx-spark-line" d="${line}"/>
+  </svg>`
+}
+
+const pct = (share: number | null): string => share == null ? '—' : `${Math.round(share * 100)}%`
+
+function lastSessionHtml(session: Session | undefined): string {
+  if (!session) return ''
+  const fps = (v: number | null): string => v == null ? '—' : `${Math.round(v)} fps`
+  const saved = [
+    session.clips ? `${session.clips} ${session.clips === 1 ? 'clip' : 'clips'}` : '',
+    session.recordings ? `${session.recordings} ${session.recordings === 1 ? 'grabación' : 'grabaciones'}` : '',
+    session.shots ? `${session.shots} ${session.shots === 1 ? 'captura' : 'capturas'}` : '',
+  ].filter(Boolean).join(' · ')
+  return `<div class="fx-last">
+    <h3 class="fx-last-title">Resumen de la última partida</h3>
+    ${sparkline(session.graph)}
+    <dl class="fx-dl fx-last-dl">
+      <div><dt>Promedio</dt><dd>${esc(fps(session.avgFps))}</dd></div>
+      <div><dt>En la ciudad</dt><dd>${esc(fps(session.cityFps))}</dd></div>
+      <div><dt>Peores momentos</dt><dd>${esc(fps(session.lowFps))}</dd></div>
+      <div title="Parte del tiempo de juego a 28,5 fps o más"><dt>Cerca de 30 o más</dt><dd>${esc(pct(session.held30))}</dd></div>
+      <div><dt>Tiempo en la ciudad</dt><dd>${esc(pct(session.cityShare))}</dd></div>
+      ${session.guard ? `<div title="Veces que Sostener 30 fps cambió algo"><dt>Ajustes de Sostener 30</dt><dd>${session.guard}</dd></div>` : ''}
+      ${saved ? `<div><dt>Guardaste</dt><dd>${esc(saved)}</dd></div>` : ''}
+    </dl>
+  </div>`
 }
 
 function paintCover(url: string): void {

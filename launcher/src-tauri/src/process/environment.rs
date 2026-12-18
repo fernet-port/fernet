@@ -85,6 +85,11 @@ pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_PERF_OVERLAY",
     "FERNET_FPS_GUARD",
     "FERNET_OVERLAY_GLASS",
+    "FERNET_CLIPS",
+    "FERNET_CLIP_SECONDS",
+    "FERNET_CLIP_MBPS",
+    "FERNET_CLIPS_AUDIO",
+    "FERNET_CLIPS_DIR",
     "LARP_HIDE_PIPELINE_BANNER",
     "LARP_GAME_LANGUAGE",
     "LARP_ULTRAWIDE",
@@ -419,11 +424,29 @@ pub(super) fn build(
         )
         .env(
             "LARP_PERF_OVERLAY",
-            if launch.perf_overlay { "1" } else { "0" },
+            if launch.perf_overlay {
+                "1"
+            } else if launch.fps_counter {
+                "mini"
+            } else {
+                "0"
+            },
         )
         // FERNET: hold 30 fps with the draw distance; frosted in-game panels.
         .env("FERNET_FPS_GUARD", if launch.fps_guard { "30" } else { "0" })
-        .env("FERNET_OVERLAY_GLASS", if launch.overlay_glass { "1" } else { "0" });
+        .env("FERNET_OVERLAY_GLASS", if launch.overlay_glass { "1" } else { "0" })
+        // FERNET: clips, recordings and screenshots with the card's encoder.
+        .env("FERNET_CLIPS", if launch.clips { "1" } else { "0" })
+        .env("FERNET_CLIP_SECONDS", clip_seconds(&launch.clip_seconds))
+        .env("FERNET_CLIP_MBPS", clip_mbps(&launch.clip_quality))
+        .env("FERNET_CLIPS_AUDIO", clips_audio(&launch.clips_audio));
+    if !launch.clips_dir.trim().is_empty() {
+        child.env("FERNET_CLIPS_DIR", launch.clips_dir.trim());
+    }
+    // FERNET: 30 fps fixed (the title's own frame cap).
+    if launch.lock30 {
+        child.env("LARP_FRAME_RATE", "30");
+    }
     if launch.hide_pipeline_banner {
         child.env("LARP_HIDE_PIPELINE_BANNER", "1");
     }
@@ -489,4 +512,32 @@ pub(super) fn build(
         child.arg("-skipToIIS");
     }
     Ok(child)
+}
+
+/// FERNET: a clip's length the engine takes (seconds).
+fn clip_seconds(value: &str) -> &'static str {
+    match value.trim() {
+        "15" => "15",
+        "60" => "60",
+        "90" => "90",
+        _ => "30",
+    }
+}
+
+/// FERNET: the clips' video bit rate for a quality (megabits a second).
+fn clip_mbps(value: &str) -> &'static str {
+    match value.trim() {
+        "liviana" => "10",
+        "alta" => "24",
+        _ => "16",
+    }
+}
+
+/// FERNET: where the clips' sound comes from.
+fn clips_audio(value: &str) -> &'static str {
+    match value.trim() {
+        "todo" => "todo",
+        "no" => "no",
+        _ => "juego",
+    }
 }

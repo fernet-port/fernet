@@ -65,6 +65,8 @@ pub mod xess;
 pub mod xefg;
 mod fsrfg;
 pub mod capture;
+/// FERNET: clips, recordings and screenshots with the card's encoder.
+pub mod fernet_clips;
 pub mod console;
 pub mod copyback;
 #[cfg(feature = "diagnostics")]

@@ -28,6 +28,36 @@ pub const PICK_TOGGLE: u32 = 4;
 pub const PICK_APPLY: u32 = 8;
 pub const PICK_DISCARD: u32 = 16;
 
+/// FERNET: on a PC where the test never ran (no `fernet-f12.json` beside
+/// settings.ini), a note after three minutes of play suggests it, once.
+pub fn suggest_first_time() {
+    static ONCE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if ONCE.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let _ = thread::Builder::new().name("fernet-bench-hint".into()).spawn(|| {
+        let start = Instant::now();
+        // Three minutes of frames (the world, not the menus at the start).
+        while overlay::perf::presents_total() < 5_400 || start.elapsed() < Duration::from_secs(180) {
+            thread::sleep(Duration::from_secs(5));
+        }
+        let Some((ini, _)) = crate::settings::file_view() else { return };
+        let tested = ini.parent().is_some_and(|dir| dir.join("fernet-f12.json").exists());
+        if tested || RUNNING.load(Ordering::Acquire) {
+            return;
+        }
+        println!("fernet-bench   primera vez en esta PC: se sugiere la prueba F12");
+        larp_gpu::fernet_clips::note(
+            &[
+                "Primera vez con FERNET en esta PC",
+                "Quedate quieto en una calle y apreta F12",
+                "(o View + X): ajusta los graficos a tu placa.",
+            ],
+            12,
+        );
+    });
+}
+
 /// Whether the performance test (or its list) is under way.
 pub fn running() -> bool {
     RUNNING.load(Ordering::Acquire)
