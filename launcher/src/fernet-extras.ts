@@ -6,6 +6,7 @@ import { icons } from './controls'
 import { setNotice } from './feedback'
 import { saveConfig } from './persistence'
 import { loadF12 } from './pages/settings/profiles'
+import { refreshPlayers } from './players'
 import { state } from './state'
 import { esc } from './ui'
 import { views } from './views'
@@ -268,5 +269,6 @@ export function showNews(version: string, text = notesFor(version) ?? ''): void 
 
 export function refreshAfterPlay(): void {
   void refreshCaptures()
+  void refreshPlayers()
   views.updateChrome()
 }

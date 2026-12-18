@@ -6,6 +6,7 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { graphicsPresets, matchesPreset } from './graphics-presets'
 import { saveConfig } from './persistence'
+import { allPlayers, chosenPlayer } from './players'
 import { compactGpuName } from './render'
 import { state } from './state'
 import type { LaunchOptions } from './types'
@@ -70,6 +71,12 @@ function skeleton(): string {
         <button type="button" class="fx-tv-play" id="fx-tv-play" data-tv data-tv-id="play" data-action="topbar-launch">Jugar</button>
         <p class="fx-tv-status" id="fx-tv-status" role="status"></p>
       </div>
+      <section class="fx-tv-row" id="fx-tv-players"><h2>¿Quién juega?</h2><div class="fx-tv-tiles">
+        <button type="button" class="fx-tv-tile fx-tv-player" data-tv data-tv-id="player" data-action="next-player">
+          <span class="fx-tv-tile-name" id="fx-tv-player-name"></span>
+          <span class="fx-tv-tile-desc" id="fx-tv-player-desc"></span>
+        </button>
+      </div></section>
       <section class="fx-tv-row"><h2>Perfil de gráficos</h2><div class="fx-tv-tiles" id="fx-tv-profiles">${tiles()}</div></section>
       <section class="fx-tv-row"><h2>Opciones</h2><div class="fx-tv-tiles">${toggles()}</div></section>
       <section class="fx-tv-row fx-tv-bottom">
@@ -115,6 +122,16 @@ function update(): void {
     const key = tile.dataset.tvToggle as keyof LaunchOptions
     tile.setAttribute('aria-pressed', String(!!state.config.launch[key]))
   }
+  // Who plays: one tile goes round the players (hidden with only one).
+  const everyone = allPlayers()
+  const player = chosenPlayer()
+  const players = root.querySelector<HTMLElement>('#fx-tv-players')!
+  players.hidden = everyone.length < 2
+  root.querySelector<HTMLElement>('#fx-tv-player-name')!.textContent = player ? `Juega: ${player.name}` : 'Elegí quién juega'
+  root.querySelector<HTMLElement>('#fx-tv-player-desc')!.textContent = playing
+    ? 'Se cambia cuando cierres el juego'
+    : `${player && player.id && !player.hasSave ? 'Empieza desde el prólogo. ' : 'Cada uno con su partida. '}A para pasar al siguiente`
+  root.querySelector<HTMLButtonElement>('[data-tv-id="player"]')!.disabled = playing
   root.querySelector<HTMLElement>('#fx-tv-clock')!.textContent =
     new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
 }

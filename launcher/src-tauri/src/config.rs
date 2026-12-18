@@ -117,6 +117,9 @@ pub struct LaunchOptions {
     pub fps_counter: bool,
     /// FERNET: the launcher opens in TV mode (full screen, pad).
     pub tv_mode: bool,
+    /// FERNET: the player whose saves are played ("" for the first player;
+    /// else the id of a folder in `jugadores`, see `crate::jugadores`).
+    pub player: String,
     pub hide_pipeline_banner: bool,
     pub auto_minimize: bool,
     pub game_language: String,
@@ -170,6 +173,7 @@ impl Default for LaunchOptions {
             lock30: false,
             fps_counter: false,
             tv_mode: false,
+            player: String::new(),
             hide_pipeline_banner: false,
             auto_minimize: true,
             game_language: "auto".into(),

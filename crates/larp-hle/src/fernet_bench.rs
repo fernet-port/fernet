@@ -58,6 +58,52 @@ pub fn suggest_first_time() {
     });
 }
 
+/// FERNET: with a player of their own chosen in the launcher, a note once
+/// the game draws says whose game it is (each player has their own saves).
+pub fn announce_player() {
+    static ONCE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if ONCE.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    let saves = crate::runtime::title().saves();
+    match crate::runtime::player() {
+        Some(slug) => tracing::info!(player = slug, saves = %saves.display(), "fernet: player with saves of their own (FERNET_JUGADOR)"),
+        None => return,
+    }
+    let name = ascii(&crate::runtime::player_name().unwrap_or_else(|| "otro jugador".into()));
+    let _ = thread::Builder::new().name("fernet-player-note".into()).spawn(move || {
+        // Once the game draws (its first screens), for a while.
+        let start = Instant::now();
+        while overlay::perf::presents_total() < 300 && start.elapsed() < Duration::from_secs(120) {
+            thread::sleep(Duration::from_millis(500));
+        }
+        let line = format!("Partida de {name}");
+        larp_gpu::fernet_clips::note(&[&line, "Cada jugador tiene su propia partida guardada."], 8);
+    });
+}
+
+/// `text` in the overlay's font (ASCII): accents dropped, the rest as `?`.
+fn ascii(text: &str) -> String {
+    text.chars()
+        .map(|c| match c {
+            'á' | 'à' | 'ä' | 'â' => 'a',
+            'é' | 'è' | 'ë' | 'ê' => 'e',
+            'í' | 'ì' | 'ï' | 'î' => 'i',
+            'ó' | 'ò' | 'ö' | 'ô' => 'o',
+            'ú' | 'ù' | 'ü' | 'û' => 'u',
+            'Á' | 'À' | 'Ä' | 'Â' => 'A',
+            'É' | 'È' | 'Ë' | 'Ê' => 'E',
+            'Í' | 'Ì' | 'Ï' | 'Î' => 'I',
+            'Ó' | 'Ò' | 'Ö' | 'Ô' => 'O',
+            'Ú' | 'Ù' | 'Ü' | 'Û' => 'U',
+            'ñ' => 'n',
+            'Ñ' => 'N',
+            c if c.is_ascii() && !c.is_ascii_control() => c,
+            _ => '?',
+        })
+        .collect()
+}
+
 /// Whether the performance test (or its list) is under way.
 pub fn running() -> bool {
     RUNNING.load(Ordering::Acquire)

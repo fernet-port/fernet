@@ -3,6 +3,19 @@
 FERNET es un fork de VODKA 0.7.6. Debajo de las versiones de FERNET sigue,
 sin cambios, el historial de VODKA.
 
+## 0.9.0 - Jugadores: cada uno con su partida
+
+**Se instala sola** desde el launcher 0.8.3.
+
+- **¿Quién juega? (página Jugar):** se pueden agregar jugadores, y cada uno tiene su propia partida guardada. Uno nuevo empieza el juego desde el prólogo, como la primera vez, sin tocar la partida de los demás. El jugador principal sigue usando la partida de siempre (`data\7952987A\saves`); los otros, `data\7952987A\jugadores\<nombre>\saves`.
+- Arriba a la derecha se ve quién juega ("Juega: Papá"), y en el modo TV hay una tarjeta para pasar de un jugador a otro con el joystick.
+- Al empezar, el juego muestra arriba "Partida de <nombre>" cuando no es el jugador principal.
+- Se puede cambiar el nombre de cualquiera y borrar a los que no son el principal. Borrar no elimina la partida del disco: se mueve a `jugadores\_borrados`.
+- Si el jugador elegido ya no está, el juego no arranca (ni desde el launcher ni con Jugar FERNET.cmd): nunca se juega la partida de otro por error.
+- Las copias de las partidas (la diaria y la de antes de cada actualización) ahora incluyen las de todos los jugadores.
+- **Motor:** `FERNET_JUGADOR` (letras, números y guiones) elige la carpeta de la partida.
+- **Modo TV:** el contenido ya no se superpone con el encabezado en pantallas bajas; baja con el joystick.
+
 ## 0.8.3 - Arreglo: aviso falso de "Shaders de reemplazo"
 
 **Se instala sola** desde el launcher 0.8.2.

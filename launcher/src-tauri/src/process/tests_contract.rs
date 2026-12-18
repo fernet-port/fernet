@@ -127,6 +127,29 @@ fn default_play_command() {
 }
 
 #[test]
+fn another_player_plays_their_own_saves_and_a_missing_one_stops_the_launch() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut config = fixture(root);
+    let papa = crate::jugadores::add(&config.paths.data_dir, "Papá").unwrap();
+    config.launch.player = papa.id.clone();
+    let child = action(&config, root, Kind::Play, false);
+    let mut expected = play();
+    expected.extend([("FERNET_JUGADOR", "papa"), ("FERNET_JUGADOR_NOMBRE", "Papá")]);
+    assert_command(
+        &child,
+        root,
+        &["run", "@/game $ 雪/game_scarlett_master.exe", "--execute", "--console", "series-s", "--", "-skipToIIS"],
+        expected,
+    );
+    crate::jugadores::remove(&config.paths.data_dir, &papa.id).unwrap();
+    let error = prepare_command_for_adapter(&config, root, Kind::Play, None).unwrap_err();
+    assert!(format!("{error:#}").contains("not there anymore"), "{error:#}");
+    config.launch.player = "../saves".into();
+    assert!(prepare_command_for_adapter(&config, root, Kind::Play, None).is_err());
+}
+
+#[test]
 fn configured_play_and_balanced_have_distinct_environment_contracts() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();

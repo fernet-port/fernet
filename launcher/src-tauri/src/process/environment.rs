@@ -90,6 +90,8 @@ pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "FERNET_CLIP_MBPS",
     "FERNET_CLIPS_AUDIO",
     "FERNET_CLIPS_DIR",
+    "FERNET_JUGADOR",
+    "FERNET_JUGADOR_NOMBRE",
     "LARP_HIDE_PIPELINE_BANNER",
     "LARP_GAME_LANGUAGE",
     "LARP_ULTRAWIDE",
@@ -232,6 +234,19 @@ pub(super) fn build(
         }
         let data = config::data_dir(&paths.data_dir)?;
         child.env("LARP_DATA_DIR", data);
+        // FERNET: another player plays their own saves. A player who is not
+        // there stops the launch: never someone else's game by mistake.
+        let player = config.launch.player.trim();
+        if !player.is_empty() {
+            anyhow::ensure!(
+                crate::jugadores::valid_id(player),
+                "The chosen player is not valid. Choose who plays on the Play page."
+            );
+            let name = crate::jugadores::name_of(&paths.data_dir, player).with_context(|| {
+                format!("The player '{player}' is not there anymore. Choose who plays on the Play page.")
+            })?;
+            child.env("FERNET_JUGADOR", player).env("FERNET_JUGADOR_NOMBRE", name);
+        }
         let bindings_file = if saved_bindings {
             Some(paths.bindings.clone())
         } else if ctx.inherited("LARP_MNK_BINDINGS").is_some() {

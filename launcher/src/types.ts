@@ -63,6 +63,8 @@ export interface LaunchOptions {
   lock30: boolean
   fpsCounter: boolean
   tvMode: boolean
+  /** FERNET: who plays (their own saves); "" is the first player. */
+  player: string
   hidePipelineBanner: boolean
   autoMinimize: boolean
   gameLanguage: string

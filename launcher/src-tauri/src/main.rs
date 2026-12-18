@@ -12,6 +12,7 @@ mod game_shortcut;
 mod play_stats;
 mod hardware;
 mod instance;
+mod jugadores;
 mod mods;
 mod pcsetup;
 mod platform;
@@ -736,6 +737,10 @@ fn main() {
             fernet_extras::export_profile,
             fernet_extras::import_profile,
             fernet_extras::daily_save_backup,
+            jugadores::list_players,
+            jugadores::add_player,
+            jugadores::rename_player,
+            jugadores::remove_player,
             save_settings,
             load_bindings,
             save_bindings,

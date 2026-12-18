@@ -1,5 +1,6 @@
 import { dailySaveBackup, openImportProfile, refreshCaptures, runClipsAction, shareProfile, showNewsOnce } from './fernet-extras'
 import { enterTvMode } from './tv-mode'
+import { choosePlayer, nextPlayer, openAddPlayer, openEditPlayer, playerChip, refreshPlayers } from './players'
 import { requiredSetupFailure, syncRunnerControls } from './runner-settings'
 import { actionbar, requestPlayAfterFocus, updateActionbar, updateTopbarLiveChip } from './actionbar'
 import { applyGraphicsPreset } from './graphics-presets'
@@ -567,6 +568,26 @@ async function runAction(name: string, triggerBtn?: HTMLButtonElement): Promise<
     case 'tv-mode':
       enterTvMode()
       break
+    case 'choose-player':
+      await choosePlayer(triggerBtn?.dataset.player ?? '')
+      break
+    case 'add-player':
+      openAddPlayer()
+      break
+    case 'edit-player':
+      openEditPlayer()
+      break
+    case 'next-player':
+      await nextPlayer()
+      break
+    case 'show-players':
+      selectTab('Play')
+      window.setTimeout(() => {
+        const card = document.getElementById('fx-players-card')
+        card?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+        card?.querySelector<HTMLButtonElement>('.fx-player.is-on, .fx-player')?.focus()
+      }, 60)
+      break
     case 'graphics-preset':
       applyGraphicsPreset(triggerBtn?.dataset.profile ?? '')
       break
@@ -732,6 +753,7 @@ function mountShell(): void {
           ).join('')}
         </nav>
         <div class="fx-top-right" data-tauri-drag-region>
+          ${playerChip()}
           <button type="button" class="btn sm ghost fx-tv-btn" data-action="tv-mode" title="Modo TV: pantalla completa, con el joystick">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
             <span>Modo TV</span>
@@ -804,6 +826,7 @@ function mountShell(): void {
   void loadF12()
   void refreshStats()
   void refreshCaptures()
+  void refreshPlayers()
   void dailySaveBackup()
   window.setTimeout(showNewsOnce, 600)
   if (state.config.launch.tvMode) window.setTimeout(() => enterTvMode(), 50)

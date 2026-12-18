@@ -176,6 +176,14 @@ pub(crate) fn before_update(base: &Path, version: &str) -> Result<()> {
         crate::config::data_dir(&dir)?;
         snapshot(&title, Reason::Update(version.into()))?;
     }
+    // FERNET: the other players' saves too (theirs never stop an update).
+    for player in crate::jugadores::others(&title) {
+        if regular_directory(&player.join("saves")).unwrap_or(false)
+            && let Err(error) = snapshot(&player, Reason::Update(version.into()))
+        {
+            eprintln!("Could not back up {} before the update: {error:#}", player.display());
+        }
+    }
     Ok(())
 }
 

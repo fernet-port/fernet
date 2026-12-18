@@ -136,6 +136,28 @@ if ($launch) {
     if ($tiene.Count) { $env:LARP_OWNED = $tiene -join ',' }
     if ($launch.dsTriggerStrength) { $env:LARP_DS_TRIGGER_STRENGTH = $launch.dsTriggerStrength }
 }
+# FERNET: otro jugador juega su propia partida (data\7952987A\jugadores\<id>\saves).
+# Si el jugador elegido ya no esta, no arranca: nunca la partida de otro por error.
+Remove-Item Env:FERNET_JUGADOR, Env:FERNET_JUGADOR_NOMBRE -ErrorAction SilentlyContinue
+$jugador = if ($launch -and $launch.player) { [string]$launch.player } else { '' }
+if ($jugador) {
+    $carpetaJugador = "$root\data\7952987A\jugadores\$jugador"
+    if ($jugador -cnotmatch '^[a-z0-9][a-z0-9-]{0,31}$' -or -not (Test-Path -LiteralPath $carpetaJugador -PathType Container)) {
+        Write-Host ''
+        Write-Host "El jugador elegido ($jugador) ya no esta." -ForegroundColor Red
+        Write-Host 'Abri FERNET.exe y elegi quien juega en la pagina Jugar.' -ForegroundColor Red
+        exit 1
+    }
+    $nombreJugador = $jugador
+    try {
+        $lista = Get-Content "$root\data\7952987A\jugadores\jugadores.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+        $esta = $lista.jugadores | Where-Object { $_.id -ceq $jugador } | Select-Object -First 1
+        if ($esta -and $esta.nombre) { $nombreJugador = [string]$esta.nombre }
+    } catch { }
+    $env:FERNET_JUGADOR = $jugador
+    $env:FERNET_JUGADOR_NOMBRE = $nombreJugador
+    Paso "Partida de $nombreJugador"
+}
 $env:LARP_NO_MODS = '1'   # FERNET arranca sin mods para probar limpio
 $nombreLog = 'jugar'
 if ($Medir) {

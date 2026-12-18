@@ -1029,6 +1029,20 @@ mod tests {
 pub(crate) fn daily_backup(data_dir: &Path) -> Result<bool> {
     let dir = crate::config::data_dir(data_dir)?;
     let title = dir.join(TITLE);
+    // FERNET: each other player's saves, beside their own folder.
+    let mut made = false;
+    for player in crate::jugadores::others(&title) {
+        match daily_backup_of(&player) {
+            Ok(done) => made |= done,
+            Err(error) => eprintln!("Could not back up {}: {error:#}", player.display()),
+        }
+    }
+    Ok(daily_backup_of(&title)? || made)
+}
+
+/// [`daily_backup`] of the saves in `title` (the title's folder, or a
+/// player's).
+fn daily_backup_of(title: &Path) -> Result<bool> {
     let saves = title.join("saves");
     if !saves.is_dir() {
         return Ok(false);

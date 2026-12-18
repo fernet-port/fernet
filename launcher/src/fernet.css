@@ -966,7 +966,7 @@ html, body {
 .fx-tv-brand { font-family: var(--font-display); font-size: clamp(22px, 2.4vw, 34px); font-weight: 700; letter-spacing: 0.12em; color: var(--fx-gold, #d4a64a); }
 .fx-tv-brand span { margin-left: 10px; font-family: var(--font-sans); font-size: 0.5em; letter-spacing: 0.14em; text-transform: uppercase; color: #f4efe6aa; }
 .fx-tv-clock { font-size: clamp(20px, 2vw, 30px); font-variant-numeric: tabular-nums; color: #f4efe6cc; }
-.fx-tv-main { align-self: center; max-width: 1500px; overflow: auto; padding: 6px; }
+.fx-tv-main { align-self: center; max-width: 1500px; min-height: 0; max-height: 100%; overflow: auto; padding: 6px; }
 .fx-tv-title { margin: 0; font-family: var(--font-display); font-size: clamp(40px, 5.4vw, 92px); line-height: 1.02; font-weight: 700; }
 .fx-tv-sub { margin: 10px 0 0; font-size: clamp(16px, 1.5vw, 24px); color: #f4efe6b3; }
 .fx-tv-playrow { display: flex; align-items: center; gap: 28px; margin: 3.4vh 0 3.8vh; }
@@ -1068,3 +1068,45 @@ html, body {
 .fx-pad.is-a { background: #3d9b47; }
 .fx-pad.is-b { background: #c2413b; }
 html.is-tv .app-frame > :not(.fx-tv) { visibility: hidden; }
+
+/* ── FERNET: who plays (each player with a saved game of their own) ── */
+.fx .fx-player-list { display: flex; flex-direction: column; gap: 8px; }
+.fx .fx-player {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; text-align: left;
+  border: 0; border-radius: 12px; color: var(--fg); background: color-mix(in srgb, var(--surface) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent); cursor: pointer;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.fx .fx-player:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.fx .fx-player:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--fx-gold); }
+.fx .fx-player.is-on {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.fx .fx-player:disabled { cursor: default; opacity: 0.65; }
+.fx .fx-player-avatar {
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%;
+  font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--accent-fg);
+  background: linear-gradient(180deg, var(--fx-gold-hi), var(--fx-gold));
+}
+.fx .fx-player:not(.is-on) .fx-player-avatar { color: var(--fg); background: color-mix(in srgb, var(--fg) 14%, transparent); }
+.fx .fx-player-avatar.is-small { width: 20px; height: 20px; font-size: 11px; }
+.fx .fx-player-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.fx .fx-player-name { font-weight: 650; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx .fx-player-about { font-size: 12px; color: var(--fg-muted); }
+.fx .fx-player-check { display: grid; place-items: center; color: var(--fx-gold); }
+.fx .fx-player-check svg { width: 16px; height: 16px; }
+.fx .fx-player-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fx .fx-player-actions .btn svg { width: 14px; height: 14px; }
+.fx .fx-player-note { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--fg-muted); }
+.fx .fx-player-warn { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; font-size: 12.5px; color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.fx .fx-player-chip { gap: 8px; max-width: 220px; }
+.fx .fx-player-chip > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-dialog .fx-dialog-gap { flex: 1; }
+.fx-dialog .btn.danger { color: #fff; background: var(--danger); }
+.fx-dialog .btn.danger-text { color: var(--danger); }
+.fx-dialog .fx-player-confirm { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--danger) 10%, transparent); }
+.fx-dialog .fx-player-confirm[hidden] { display: none; }
+.fx-dialog .fx-player-confirm p { margin: 0; font-size: 13px; line-height: 1.5; }
+.fx-dialog .fx-player-confirm .btn { align-self: flex-start; }
+.fx-tv .fx-tv-player .fx-tv-tile-name { font-size: 26px; }

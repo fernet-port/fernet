@@ -1,4 +1,5 @@
 import { capturesHtml } from '../fernet-extras'
+import { playersHtml, updatePlayers } from '../players'
 import { backendText } from '../backend-text'
 import { icons, segmentedTitleControls } from '../controls'
 import { updateFrameMetrics } from '../frameMetrics'
@@ -273,6 +274,10 @@ function renderAside(): string {
   const hw = state.hardware
   const vram = hw?.vramBytes ? `${Math.round(hw.vramBytes / 2 ** 30)} GB` : '—'
   return `<aside class="fx-aside">
+    <section class="fx-card" id="fx-players-card" tabindex="-1">
+      <h2 class="section-title">¿Quién juega?</h2>
+      ${playersHtml()}
+    </section>
     <section class="fx-card">
       <h2 class="section-title">Tu PC</h2>
       <dl class="fx-dl">
@@ -346,6 +351,7 @@ const playPage: Page = {
   update() {
     if (showFirstRun()) updateFirstRunActions()
     updateFactsBar()
+    updatePlayers()
     const quick = el('quick-graphics-body')
     if (quick) quick.classList.toggle('playing', isPlaying())
     if (!state.process?.active || state.process.kind !== 'shaders') updateShaderDrawer()

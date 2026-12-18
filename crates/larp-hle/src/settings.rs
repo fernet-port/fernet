@@ -721,6 +721,7 @@ fn options(path: &Path, file: &file::File) -> Vec<Opt> {
 fn install(path: PathBuf, file: file::File, opts: Vec<Opt>) {
     crate::fernet_guard::start();
     crate::fernet_bench::suggest_first_time();
+    crate::fernet_bench::announce_player();
     let set: Vec<String> = opts
         .iter()
         .filter(|o| o.wanted.is_some())

@@ -116,9 +116,13 @@ impl Title {
     }
 
     /// Where game saves live: next to persistent local storage, under the
-    /// data directory, never the cache.
+    /// data directory, never the cache. FERNET: a player other than the
+    /// first ([`player`]) has a folder of their own, `jugadores/<player>/saves`.
     pub fn saves(&self) -> PathBuf {
-        self.storage.with_file_name("saves")
+        match player() {
+            Some(slug) => self.storage.with_file_name("jugadores").join(slug).join("saves"),
+            None => self.storage.with_file_name("saves"),
+        }
     }
 
     /// The layer's settings file for the title (`crate::settings`): beside
@@ -126,6 +130,34 @@ impl Title {
     pub fn settings_file(&self) -> PathBuf {
         self.storage.with_file_name("settings.ini")
     }
+}
+
+/// FERNET: the player whose saves are used (`FERNET_JUGADOR`, set by the
+/// launcher: lowercase letters, digits and dashes), or `None` for the first
+/// player, whose saves are the title's own `saves` folder.
+pub fn player() -> Option<&'static str> {
+    static PLAYER: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    PLAYER
+        .get_or_init(|| {
+            let slug = std::env::var("FERNET_JUGADOR").ok()?.trim().to_owned();
+            valid_player(&slug).then_some(slug)
+        })
+        .as_deref()
+}
+
+/// A player's folder name: 1 to 32 of `a-z`, `0-9` and `-`, not starting
+/// with a dash (nothing that could leave the folder or name another one).
+pub fn valid_player(slug: &str) -> bool {
+    (1..=32).contains(&slug.len())
+        && !slug.starts_with('-')
+        && slug.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+/// FERNET: the player's name as the launcher shows it (`FERNET_JUGADOR_NOMBRE`).
+pub fn player_name() -> Option<String> {
+    let name = std::env::var("FERNET_JUGADOR_NOMBRE").ok()?;
+    let name = name.trim();
+    (!name.is_empty()).then(|| name.chars().take(32).collect())
 }
 
 /// Each element of an XML text as its path from the root (`Game/TitleId`)
