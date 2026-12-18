@@ -302,6 +302,21 @@ fn load_settings(state: State<'_, Launcher>, data_dir: PathBuf) -> Reply<Values>
     reply(config::data_dir(&data_dir).and_then(|dir| settings::load(&dir)))
 }
 
+/// FERNET: what F12 left beside settings.ini: the "Mi PC" profile and the
+/// cost of each measured option (`fernet-mi-pc.json`, `fernet-f12.json`).
+#[tauri::command]
+fn load_f12_profile(data_dir: PathBuf) -> Reply<serde_json::Value> {
+    let dir = reply(config::data_dir(&data_dir))?;
+    let folder = settings::path(&dir).parent().map(std::path::Path::to_path_buf).unwrap_or(dir);
+    let read = |name: &str| -> serde_json::Value {
+        std::fs::read(folder.join(name))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or(serde_json::Value::Null)
+    };
+    Ok(serde_json::json!({ "miPc": read("fernet-mi-pc.json"), "f12": read("fernet-f12.json") }))
+}
+
 #[tauri::command]
 fn save_settings(state: State<'_, Launcher>, data_dir: PathBuf, changes: Values) -> Reply<Values> {
     let _lock = settings_write(&state.settings_io)?;
@@ -712,6 +727,7 @@ fn main() {
             play_stats::set_cover,
             shortcut::remove_desktop_shortcut,
             load_settings,
+            load_f12_profile,
             save_settings,
             load_bindings,
             save_bindings,

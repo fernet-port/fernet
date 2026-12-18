@@ -13,7 +13,7 @@ function renderUpscalingPreset(): string {
     <span class="setting-desc">${esc(upscalingPresetLabel(nvidia))}
       ${excluded ? `<button type="button" class="link-btn" data-jump-settings="game" data-show-overrides>${tx('Launch overrides')}</button>` : ''}</span>
     <button type="button" class="btn sm" data-action="apply-best-preset">
-      ${nvidia ? tx('Apply RTX preset') : excluded ? tx('Apply FSR preset') : tx('Apply FSR 2× Setup')}
+      ${nvidia ? tx('Apply RTX preset') : tx('Apply FSR preset')}
     </button>
   </div>`
 }

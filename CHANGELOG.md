@@ -3,6 +3,25 @@
 FERNET es un fork de VODKA 0.7.6. Debajo de las versiones de FERNET sigue,
 sin cambios, el historial de VODKA.
 
+## 0.7.0 - Sostener 30 fps, perfil "Mi PC" y Ajustes nuevos
+
+**Se instala sola** desde el launcher 0.6.2. Como el motor se vuelve a compilar, el juego prepara los shaders una vez.
+
+### Rendimiento
+- **Sostener 30 fps (`fernet_guard.rs`):** un hilo del motor mira los fps cada segundo. Si pasás 3 s por debajo de 29 (la ciudad, manejando), baja la **distancia de dibujado** un 10 %; si sigue bajo, otro paso, hasta 3 pasos y nunca por debajo del 40 %. Cuando sobra margen 6 s seguidos (más de 35 fps, o la placa con menos del 75 % de uso), la devuelve de a un paso hasta tu valor. Entre cambios espera 4 s (8 al subir) para no oscilar. Tu `settings.ini` no cambia: el ajuste guardado es el techo. Si movés la distancia a mano (F10 o el launcher), ese pasa a ser el techo nuevo. Se pausa durante la prueba F12 y escribe una línea `fernet-guard` en el registro por cada cambio.
+- **Se apaga** en Ajustes → FERNET → **Sostener 30 fps** (`FERNET_FPS_GUARD=0`; `FERNET_FPS_GUARD=40` pide otro objetivo).
+
+### Perfil "Mi PC"
+- **F12 guarda lo que mide (`fernet_bench.rs`):** al terminar la prueba, `fernet-f12.json` (al lado de `settings.ini`) guarda cuánto ahorró cada opción; al aplicar la lista, `fernet-mi-pc.json` guarda tus gráficos y lo que se aplicó. El panel lo avisa: "El launcher lo guarda como perfil Mi PC".
+- **El launcher lo muestra como perfil (`load_f12_profile`):** "Mi PC" aparece junto a Rendimiento, Equilibrado y Calidad, en Jugar y en Ajustes, con la fecha de la prueba, los fps ganados y la cantidad de cambios. Elegirlo vuelve a tus gráficos de F12 (solo gráficos: resolución, límite de fps y controles no se tocan). Se relee al abrir el launcher y al cerrar el juego.
+- **Lo que F12 midió, en cada opción:** en Ajustes, las opciones que la prueba midió muestran una etiqueta con el resultado en tu PC (`F12: 60% +2,7 fps`, en verde si fue una mejora clara).
+
+### Ajustes rediseñados
+- **Sección FERNET primero:** abre con las cuatro tarjetas de perfil y los interruptores propios de FERNET (**Sostener 30 fps**, **Paneles de vidrio**, **Estado en Discord**).
+- **Perfiles revisados (`graphics-presets.ts`):** los tres usan la consola Series S y DLSS (FSR en placas que no son NVIDIA) sin generación de cuadros. Rendimiento: DLSS Rendimiento, distancia 60 %, texturas un nivel menos, densidades al 50 %, relieve, partículas, piel y niebla en bajo, sin desenfoque de movimiento ni profundidad de campo. Equilibrado: DLSS Rendimiento, distancia 70 %, texturas completas, relieve, partículas y piel en bajo. Calidad: DLSS Equilibrado, distancia 90 %, relieve y partículas en medio.
+- **Diseño:** navegación y grupos en tarjetas de vidrio, la sección elegida con una barra dorada, títulos en Fraunces.
+- **Paneles de vidrio desde el launcher:** el interruptor pasa `FERNET_OVERLAY_GLASS` al motor (antes solo con el archivo `overlay-sin-glass.txt`). `fernet.ps1` también respeta los dos interruptores.
+
 ## 0.6.2 - Arreglo de las actualizaciones automáticas
 
 **Esta versión se instala a mano una vez** (bajá el ZIP o, si ya tenés FERNET, abrí `Jugar FERNET.cmd` con el ZIP del motor en `motor\`): el actualizador de la 0.6.0 y la 0.6.1 no puede instalar versiones nuevas. Desde la 0.6.2, las siguientes llegan solas.

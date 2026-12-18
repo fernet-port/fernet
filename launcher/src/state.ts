@@ -22,6 +22,7 @@ import {
   type UpdateInfo,
   type UpdateProgress,
   type Values,
+  type F12Data,
 } from './types'
 
 type CacheEdit = { value: string; saved?: Promise<boolean> }
@@ -37,6 +38,8 @@ class LauncherState {
   hardwarePending = true
   settingsLoaded = false
   values: Values = {}
+  /** FERNET: what F12 left beside settings.ini (Mi PC profile and the cost of each option). */
+  f12: F12Data = { miPc: null, f12: null }
   definitions = new Map<string, Definition>()
   process: DiagnosticStatus | undefined
   starting = false
@@ -80,7 +83,7 @@ class LauncherState {
   logFilter: LogFilter = 'all'
   autoScroll = true
   search = ''
-  settingsTab: SettingsTab = 'graphics'
+  settingsTab: SettingsTab = 'fernet'
   changedOnly = false
   paletteOpen = false
   tokensOpen = false

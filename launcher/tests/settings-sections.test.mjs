@@ -31,7 +31,8 @@ const definitions = [
 
 test('each editable launcher, title, path and binding setting has exactly one section', () => {
   const sections = settingsSections(definitions)
-  assert.equal(sections.length, 10)
+  assert.equal(sections.length, 11)
+  assert.equal(sections[0].id, 'fernet')
   assert.equal(raw.length, 81)
   assert.deepEqual(sections.find(s => s.id === 'experimental').keys, raw.map(m => m[1]))
   const actions = [...bindings.match(/const ACTION_KEYS:[^=]+= &(\[[^;]+\]);/)[1].matchAll(/"(\w+)"/g)].map(m => m[1])
@@ -39,7 +40,7 @@ test('each editable launcher, title, path and binding setting has exactly one se
     ...[...launchFields, ...pathFields, ...definitions].map(f => f.key),
     ...actions, ...Object.keys(bindingDefaults),
     'theme', 'palette', 'language', 'uiScale', 'version', 'importSaves', 'driverProfile',
-    'rememberWindowState', 'desktopShortcut',
+    'rememberWindowState', 'desktopShortcut', 'profiles',
   ]
   const keys = sections.flatMap(s => s.keys)
   assert.equal(keys.length, new Set(keys).size)

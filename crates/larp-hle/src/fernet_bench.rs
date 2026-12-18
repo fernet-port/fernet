@@ -28,6 +28,11 @@ pub const PICK_TOGGLE: u32 = 4;
 pub const PICK_APPLY: u32 = 8;
 pub const PICK_DISCARD: u32 = 16;
 
+/// Whether the performance test (or its list) is under way.
+pub fn running() -> bool {
+    RUNNING.load(Ordering::Acquire)
+}
+
 /// Whether the list of savings is up; it takes every key and button then.
 pub fn choosing() -> bool {
     CHOOSING.load(Ordering::Acquire)
@@ -164,6 +169,8 @@ impl BenchResult {
 
 fn run() {
     println!("fernet-bench   start: quedate quieto; F12 cancela");
+    // The 30 fps guard's lower distance goes back first: F12 measures yours.
+    crate::fernet_guard::give_back();
     let total = PLAN.len();
     let progress = |i: usize, what: &str| {
         show(vec![
@@ -242,6 +249,9 @@ fn finish(mut results: Vec<BenchResult>, stopped: bool) {
         .map(|r| Pick { label: r.label, key: r.key, to: r.to, fps: r.fps(), saved_ms: r.saved_ms, base_ms: r.base_ms, on: true })
         .collect();
     STOP.store(false, Ordering::Release);
+    if !stopped {
+        save_measurements(&results);
+    }
     let closing = if picks.is_empty() {
         vec![
             row(heading, Tone::Heading),
@@ -348,10 +358,12 @@ fn choose(heading: &str, mut picks: Vec<Pick>) -> Vec<Row> {
     }
     let mut lines = vec![row("FERNET - ajustes aplicados", Tone::Heading)];
     let mut done = 0;
+    let mut applied = Vec::new();
     for p in picks.iter().filter(|p| p.on) {
         match bench_apply(p.key, p.to) {
             Ok(()) => {
                 done += 1;
+                applied.push(p);
                 println!("fernet-bench   aplicado {} -> {}", p.key, p.to);
                 lines.push(row(format!("OK  {}", p.label), Tone::Now));
             }
@@ -365,5 +377,97 @@ fn choose(heading: &str, mut picks: Vec<Pick>) -> Vec<Row> {
         if done == 0 { "No se guardo nada." } else { "Guardado en settings.ini (F10 los muestra)." },
         Tone::Dim,
     ));
+    if done > 0 {
+        save_my_pc(&applied);
+        lines.push(row("El launcher lo guarda como perfil \"Mi PC\".", Tone::Dim));
+    }
     lines
+}
+
+/// A JSON string.
+fn json(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// A number JSON can carry (no NaN or infinity).
+fn finite(value: f64) -> f64 {
+    if value.is_finite() { value } else { 0.0 }
+}
+
+/// Seconds since 1970, for the launcher to show the date.
+fn now_unix() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// Writes `name` beside settings.ini (all at once: a new file then a rename).
+fn write_beside_settings(name: &str, body: &str) {
+    let Some((settings, _)) = crate::settings::file_view() else { return };
+    let Some(dir) = settings.parent() else { return };
+    let path = dir.join(name);
+    let tmp = dir.join(format!("{name}.tmp"));
+    let result = std::fs::write(&tmp, body).and_then(|()| std::fs::rename(&tmp, &path));
+    match result {
+        Ok(()) => println!("fernet-bench   guardado {}", path.display()),
+        Err(error) => println!("fernet-bench   no se pudo guardar {}: {error}", path.display()),
+    }
+}
+
+/// Every measured option and what its change saved (`fernet-f12.json`):
+/// the launcher shows it as the cost of each option.
+fn save_measurements(results: &[BenchResult]) {
+    let items: Vec<String> = results
+        .iter()
+        .map(|r| {
+            format!(
+                "{{\"key\":{},\"to\":{},\"label\":{},\"fps\":{:.2},\"ms\":{:.3},\"clear\":{}}}",
+                json(r.key),
+                json(r.to),
+                json(r.label),
+                finite(r.fps()),
+                finite(r.saved_ms),
+                r.clear()
+            )
+        })
+        .collect();
+    let base = results.first().map_or(0.0, |r| r.base_ms);
+    let body = format!(
+        "{{\"version\":1,\"when\":{},\"base_ms\":{:.3},\"results\":[{}]}}\n",
+        now_unix(),
+        finite(base),
+        items.join(",")
+    );
+    write_beside_settings("fernet-f12.json", &body);
+}
+
+/// The player's own profile after applying (`fernet-mi-pc.json`): every
+/// option settings.ini sets now, and what F12 changed.
+fn save_my_pc(applied: &[&Pick]) {
+    let Some((_, set)) = crate::settings::file_view() else { return };
+    let settings: Vec<String> = set.iter().map(|(k, v)| format!("{}:{}", json(k), json(v))).collect();
+    let changes: Vec<String> = applied
+        .iter()
+        .map(|p| format!("{{\"key\":{},\"to\":{},\"label\":{},\"fps\":{:.2}}}", json(p.key), json(p.to), json(p.label), finite(p.fps)))
+        .collect();
+    let base = applied.first().map_or(0.0, |p| p.base_ms);
+    let saved: f64 = applied.iter().map(|p| p.saved_ms).sum();
+    let gain = if base > 0.0 && base - saved > 1.0 { 1000.0 / (base - saved) - 1000.0 / base } else { 0.0 };
+    let body = format!(
+        "{{\"version\":1,\"when\":{},\"gain_fps\":{:.1},\"changes\":[{}],\"settings\":{{{}}}}}\n",
+        now_unix(),
+        finite(gain),
+        changes.join(","),
+        settings.join(",")
+    );
+    write_beside_settings("fernet-mi-pc.json", &body);
 }

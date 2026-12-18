@@ -97,6 +97,10 @@ pub struct LaunchOptions {
     pub perf_overlay: bool,
     /// FERNET: Discord shows "Playing ..." with the fps and the time played.
     pub discord_presence: bool,
+    /// FERNET: the engine lowers the draw distance live to hold 30 fps.
+    pub fps_guard: bool,
+    /// FERNET: in-game panels over a frosted copy of the game.
+    pub overlay_glass: bool,
     pub hide_pipeline_banner: bool,
     pub auto_minimize: bool,
     pub game_language: String,
@@ -140,6 +144,8 @@ impl Default for LaunchOptions {
             prepare_mode: "full".into(),
             perf_overlay: false,
             discord_presence: true,
+            fps_guard: true,
+            overlay_glass: true,
             hide_pipeline_banner: false,
             auto_minimize: true,
             game_language: "auto".into(),

@@ -363,6 +363,36 @@ pub fn bench_set(key: &str, text: &str) -> Result<BenchChange, String> {
     Ok(change)
 }
 
+/// FERNET: for the fps guard: the choices of option `key` (texts and values)
+/// and the value running now (the title's own when no choice of ours runs);
+/// `None` when the option is unknown or fixed by the environment.
+pub fn guard_view(key: &str) -> Option<(Vec<(&'static str, f64)>, Option<f64>)> {
+    let guard = state();
+    let s = guard.as_ref()?;
+    let opt = s.opts.iter().find(|o| o.def.key == key)?;
+    if opt.env.is_some() {
+        return None;
+    }
+    let choices = opt.def.choices.iter().map(|c| (c.text, c.value)).collect();
+    let value = opt.written().or(opt.title).or_else(|| {
+        opt.def.target.layer_default().and_then(|d| opt.def.choices.iter().find(|c| c.text == d)).map(|c| c.value)
+    });
+    Some((choices, value))
+}
+
+/// FERNET: where settings.ini is, and every option the file sets, with the
+/// text written for it.
+pub fn file_view() -> Option<(PathBuf, Vec<(&'static str, &'static str)>)> {
+    let guard = state();
+    let s = guard.as_ref()?;
+    let set = s
+        .opts
+        .iter()
+        .filter_map(|o| o.wanted.map(|i| (o.def.key, o.def.choices[i].text)))
+        .collect();
+    Some((s.path.clone(), set))
+}
+
 /// FERNET: the performance test's choice: option `key` takes `text` the way
 /// a choice in the F10 menu does (written to settings.ini, and given to the
 /// title at once or at its frame reset).
@@ -680,6 +710,7 @@ fn options(path: &Path, file: &file::File) -> Vec<Opt> {
 }
 
 fn install(path: PathBuf, file: file::File, opts: Vec<Opt>) {
+    crate::fernet_guard::start();
     let set: Vec<String> = opts
         .iter()
         .filter(|o| o.wanted.is_some())

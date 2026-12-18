@@ -5,6 +5,7 @@ import { handleFitAction } from './vram-fit'
 import { setPlayWhenDone } from './preparation'
 import { openGameShortcut } from './game-shortcut'
 import { drawStats, libraryHtml, loadCover, loadLogo, pickCover, refreshStats, resetCover } from './library'
+import { loadF12 } from './pages/settings/profiles'
 import { checkForUpdates, dismissUpdate, drawUpdateUi, guardRepeat, showPreviousVersions, showUpdate, updateLocksClose, updateMenu } from './updates'
 import { icons, pathsReady } from './controls'
 import { flashCopied, renderNotice, setNotice, updateSyncPill } from './feedback'
@@ -774,6 +775,7 @@ function mountShell(): void {
   }
   void loadCover()
   void loadLogo()
+  void loadF12()
   void refreshStats()
 }
 

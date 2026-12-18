@@ -14,6 +14,7 @@ import { esc } from '../../ui'
 import { renderKeybindsTab } from '../keybinds'
 import { renderLauncherRows } from '../settings-launcher-rows'
 import { renderDlssRuntimeCallouts, renderUpscalingPreset } from './presets'
+import { renderProfiles } from './profiles'
 import type { Section } from './sections'
 
 function renderAppearanceSection(): string {
@@ -151,6 +152,8 @@ function group(label: string, contents: string): string {
 
 export function renderSection(section: Section, filtering: boolean): string {
   switch (section.id) {
+    case 'fernet':
+      return (filtering ? '' : renderProfiles()) + group('FERNET', fields(section.keys.filter(key => key !== 'profiles')))
     case 'upscaling':
       return (filtering ? '' : renderUpscalingPreset() + renderDlssRuntimeCallouts()) + fields(section.keys)
     case 'keybinds':

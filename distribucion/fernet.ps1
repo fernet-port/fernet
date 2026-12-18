@@ -119,6 +119,9 @@ if ($launch) {
     if ($w -ge 5 -and $w -le 8) { $env:LARP_SUBRENDER_WORKERS = "$w" }
     $env:LARP_LAZY_PIPELINES = if ($launch.lazyPipelines) { '1' } else { '0' }
     $env:LARP_PERF_OVERLAY   = if ($launch.perfOverlay) { '1' } else { '0' }
+    # FERNET: sostener 30 fps y paneles de vidrio (vienen prendidos si no estan en la configuracion)
+    $env:FERNET_FPS_GUARD     = if ($launch.fpsGuard -eq $false) { '0' } else { '30' }
+    $env:FERNET_OVERLAY_GLASS = if ($launch.overlayGlass -eq $false) { '0' } else { '1' }
     # Ediciones que cada uno marca en el launcher segun las que tiene
     $tiene = @()
     if ($launch.ultimateEdition) { $tiene += '9PN4LLBR8RCH' }

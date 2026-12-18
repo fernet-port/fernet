@@ -17,6 +17,7 @@ import { renderSection } from './settings/rows'
 import { settingsSections } from './settings/sections'
 import { filterRow, highlighted, searchTerms } from './settings/search'
 import { changedSettings } from './settings/defaults'
+import { f12Cost } from './settings/profiles'
 import './settings/settings.css'
 
 export { applyBestPreset } from './settings/presets'
@@ -217,6 +218,8 @@ function drawSettingsTabContent(): void {
         if (advice) row.querySelector('.setting-info')?.insertAdjacentHTML('beforeend',
           `<p class="setting-desc">${tx(advice.key, ...advice.params)}</p>`)
       }
+      const cost = f12Cost(key)
+      if (cost) row.querySelector('.setting-label-row')?.insertAdjacentHTML('beforeend', cost)
       decorateRow(row, key)
     }
     if (filtering) {

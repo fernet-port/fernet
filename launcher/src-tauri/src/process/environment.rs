@@ -83,6 +83,8 @@ pub(super) const MANAGED_LARP_ENV_KEYS: &[&str] = &[
     "LARP_SUBRENDER_WORKERS",
     "LARP_LAZY_PIPELINES",
     "LARP_PERF_OVERLAY",
+    "FERNET_FPS_GUARD",
+    "FERNET_OVERLAY_GLASS",
     "LARP_HIDE_PIPELINE_BANNER",
     "LARP_GAME_LANGUAGE",
     "LARP_ULTRAWIDE",
@@ -418,7 +420,10 @@ pub(super) fn build(
         .env(
             "LARP_PERF_OVERLAY",
             if launch.perf_overlay { "1" } else { "0" },
-        );
+        )
+        // FERNET: hold 30 fps with the draw distance; frosted in-game panels.
+        .env("FERNET_FPS_GUARD", if launch.fps_guard { "30" } else { "0" })
+        .env("FERNET_OVERLAY_GLASS", if launch.overlay_glass { "1" } else { "0" });
     if launch.hide_pipeline_banner {
         child.env("LARP_HIDE_PIPELINE_BANNER", "1");
     }

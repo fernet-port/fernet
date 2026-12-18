@@ -17,7 +17,7 @@ export type Language =
   | 'ko'
 export type Tab = 'Play' | 'Settings' | 'Saves' | 'Mods' | 'System' | 'Logs'
 export type ProcessKind = 'play' | 'shaders' | 'profile'
-export type SettingsTab = 'graphics' | 'upscaling' | 'quality' | 'effects' | 'keybinds' | 'controller' | 'game' | 'folders' | 'advanced' | 'experimental'
+export type SettingsTab = 'fernet' | 'graphics' | 'upscaling' | 'quality' | 'effects' | 'keybinds' | 'controller' | 'game' | 'folders' | 'advanced' | 'experimental'
 export type SprintMode = 'click' | 'hold' | 'tap' | 'holda'
 export type PromptStyle = 'auto' | 'keys' | 'xbox' | 'playstation'
 export type AutoCenterMode = 'auto' | 'off' | 'on'
@@ -53,6 +53,8 @@ export interface LaunchOptions {
   prepareMode: 'full' | 'balanced' | 'fast'
   perfOverlay: boolean
   discordPresence: boolean
+  fpsGuard: boolean
+  overlayGlass: boolean
   hidePipelineBanner: boolean
   autoMinimize: boolean
   gameLanguage: string
@@ -261,4 +263,12 @@ export interface SaveSource {
   label: string
   slots: number
   newest: number
+}
+
+/** FERNET: one option F12 measured: changing `key` to `to` saved `fps` frames a second. */
+export interface F12Result { key: string; to: string; label: string; fps: number; ms?: number; clear?: boolean }
+/** FERNET: the files F12 writes beside settings.ini. */
+export interface F12Data {
+  miPc: { when: number; gain_fps: number; changes: F12Result[]; settings: Record<string, string> } | null
+  f12: { when: number; base_ms: number; results: F12Result[] } | null
 }

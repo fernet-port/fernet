@@ -7,7 +7,7 @@ import { ShaderStats } from '../src/shaderStats.ts'
 import { launcherScript, statements } from './launcher-source.mjs'
 
 // Exercise the actual page logic, mocking only the host, storage and queues.
-const names = ['getFieldDimState', 'runAction', 'upscalingPresetLabel', 'applyGraphicsPreset', 'applyBestPreset', 'applyPreset', 'presetOverrides', 'upscalingPreset', 'graphicsPresets',
+const names = ['getFieldDimState', 'runAction', 'upscalingPresetLabel', 'shortDate', 'applyGraphicsPreset', 'applyBestPreset', 'applyPreset', 'presetOverrides', 'upscalingPreset', 'graphicsPresets',
   'showFirstRun', 'requiredSetupFailure', 'firstRunReady', 'firstRunPlayHint', 'firstRunSubtitle',
   'matchesPreset', 'graphicsSnapshot', 'settingValue', 'formatChoiceLabel', 'beginPreparation', 'finishPreparation',
   'setPlayWhenDone', 'playWhenDone', 'preparationInputs', 'preparationPaths', 'shadersReady', 'isPlaying',
@@ -41,34 +41,34 @@ function fixture(nvidia = true) {
 }
 
 test('presets use one batch, preserve resolution and cap, and describe actual GPU choices', () => {
+  // FERNET: RTX 20 profiles, Series S, DLSS (FSR off NVIDIA) without frame generation.
   for (const nvidia of [true, false]) {
     const s = fixture(nvidia)
     for (const [id, mode, draw, density] of [
-      ['performance', 'performance', '80%', '65%'], ['balanced', 'quality', '100%', '100%'],
-      ['quality', 'native', '125%', '100%'],
+      ['performance', 'performance', '60%', '50%'], ['balanced', 'performance', '70%', '50%'],
+      ['quality', 'balanced', '90%', '85%'],
     ]) {
       s.applyGraphicsPreset(id)
       const [config, batch] = s.writes.splice(0)
       assert.equal(config, 'config')
       assert.equal(s.writes.length, 0)
-      assert.equal(batch.frame_generation, '2x')
-      assert.equal(batch.frame_generator, nvidia ? 'dlss' : 'fsr')
-      assert.equal(batch.upscaler, batch.frame_generator)
+      assert.equal(batch.frame_generation, 'off')
+      assert.equal(batch.frame_generator, undefined)
+      assert.equal(batch.upscaler, nvidia ? 'dlss' : 'fsr')
       assert.equal(batch.upscaler_mode, mode)
       assert.equal(batch.draw_scale, draw)
       assert.equal(batch.crowd_density, density)
       assert.equal(batch.traffic_density, density)
-      assert.equal(batch.reflex, nvidia ? 'on' : undefined)
-      assert.equal(s.config.launch.useMfgUnlocker, nvidia ? true : undefined)
-      assert.equal(s.config.launch.console, id === 'quality' ? 'series-x' : 'series-s')
+      assert.equal(batch.reflex, undefined)
+      assert.equal(s.config.launch.useMfgUnlocker, undefined)
+      assert.equal(s.config.launch.console, 'series-s')
       assert.equal(s.config.launch.resolution, '1920x1080')
       assert.equal(s.values.frame_rate, '40')
       const selected = s.graphicsPresets().find(s.matchesPreset)
       assert.equal(selected.id, id)
-      assert.match(selected.description, nvidia ? /DLSS FG 2×/ : /FSR FG 2×/)
-      assert.ok(selected.description.includes(draw) && selected.description.includes(density))
-      assert.doesNotMatch(selected.description, /Gi?B/)
-      if (!nvidia) assert.doesNotMatch(selected.description, /Reflex|DLAA|MFG/)
+      assert.match(selected.description, nvidia ? /^DLSS / : /^FSR /)
+      assert.ok(selected.description.includes(draw))
+      assert.doesNotMatch(selected.description, /Gi?B|FG|Reflex|MFG|2×/)
     }
   }
 })
@@ -90,9 +90,35 @@ test('individual changes clear the preset and the Settings shortcut remains limi
     assert.equal(s.graphicsPresets().find(s.matchesPreset).id, 'balanced')
   }
   s.applyBestPreset()
-  assert.deepEqual(s.writes.at(-1), {
-    upscaler: 'dlss', upscaler_mode: 'quality', frame_generator: 'dlss', frame_generation: '2x', reflex: 'on',
-  })
+  assert.deepEqual(s.writes.at(-1), { upscaler: 'dlss', upscaler_mode: 'performance', frame_generation: 'off' })
+})
+
+test('Mi PC: the F12 profile applies only graphics and undoes what another profile lowered', () => {
+  const s = fixture()
+  s.Date = Date
+  s.f12 = {
+    miPc: {
+      when: 1797460000, gain_fps: 10.2, changes: [{ key: 'pom_quality', to: 'low', label: 'Relieve', fps: 7 }],
+      settings: { pom_quality: 'low', draw_scale: '70%', upscaler: 'dlss', upscaler_mode: 'performance', frame_rate: '60', resolution: '1280x720' },
+    },
+    f12: null,
+  }
+  s.applyGraphicsPreset('performance')
+  s.writes.splice(0)
+  const mine = s.graphicsPresets().find(p => p.id === 'mypc')
+  assert.ok(mine)
+  assert.match(mine.description, /F12 test of \d\d\/\d\d · \+10 fps · 1 changes/)
+  assert.equal(mine.settings.frame_rate, undefined)
+  assert.equal(mine.settings.resolution, undefined)
+  assert.equal(mine.settings.particle_quality, 'default')
+  s.applyGraphicsPreset('mypc')
+  const [batch] = s.writes.splice(0)
+  assert.equal(batch.pom_quality, 'low')
+  assert.equal(batch.draw_scale, '70%')
+  assert.equal(batch.particle_quality, 'default')
+  assert.equal(batch.texture_detail, 'default')
+  assert.equal(s.values.frame_rate, '40')
+  assert.equal(s.graphicsPresets().find(s.matchesPreset).id, 'mypc')
 })
 
 test('Play when done is consumed once and only a successful current run establishes readiness', () => {
@@ -245,9 +271,10 @@ test('Play and Settings install only missing components and preserve a custom gr
     assert.deepEqual(s.writes, [])
     assert.equal(s.runtimeNote('dlss'), '')
     await s.runAction('apply-best-preset')
-    assert.equal(s.config.launch.useMfgUnlocker, true)
-    assert.equal(s.values.frame_generation, '2x')
-    assert.equal(s.writes.length, 2)
+    assert.equal(s.config.launch.useMfgUnlocker, false)
+    assert.equal(s.values.frame_generation, 'off')
+    assert.equal(s.values.upscaler, 'dlss')
+    assert.equal(s.writes.length, 1)
   }
 })
 
@@ -275,7 +302,7 @@ test('N05 presets describe, write and match the effective values with pinned fra
     assert.equal(s.settingValue('frame_generation'), 'off')
     delete s.config.linux.pins.frame_generation
     s.applyBestPreset()
-    assert.equal(s.settingValue('frame_generation'), '2x')
-    assert.match(feedback.at(-1), /2×/)
+    assert.equal(s.settingValue('frame_generation'), 'off')
+    assert.match(feedback.at(-1), nvidia ? /^DLSS / : /^FSR /)
   }
 })

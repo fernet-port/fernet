@@ -200,6 +200,18 @@ export const launchFields: LaunchFieldMeta[] = [
     ],
   },
   {
+    key: 'fpsGuard',
+    label: 'Hold 30 fps',
+    description: 'In heavy places (the city, driving) FERNET lowers the draw distance a little while you are under 30 fps, and gives it back when there is room. Your saved setting does not change.',
+    control: 'toggle',
+  },
+  {
+    key: 'overlayGlass',
+    label: 'Glass panels',
+    description: 'The in-game panels (F9, F10, F12) show the game blurred behind them. Turn it off if they look black or flicker.',
+    control: 'toggle',
+  },
+  {
     key: 'discordPresence',
     label: 'Discord status',
     description: 'Shows on Discord that you are playing, with your card, frame rate and play time.',
@@ -347,6 +359,7 @@ export const launchFields: LaunchFieldMeta[] = [
 ]
 
 export const settingsTabs: { id: SettingsTab; label: string }[] = [
+  { id: 'fernet', label: 'FERNET' },
   { id: 'graphics', label: 'Display' },
   { id: 'upscaling', label: 'Upscaling & Frame Gen' },
   { id: 'quality', label: 'Quality & World' },
@@ -531,7 +544,9 @@ export const upscalingTabFields: string[] = [
 ]
 
 /** Game & everyday paths tab (launch preference + core user directories). */
-export const gameTabLaunchFields: string[] = ['gameLanguage', 'discordPresence', 'autoMinimize', 'skipIntro', 'weatherFix', 'rainFix', 'rain_fix']
+/** FERNET: the first section of Settings, under the profiles. */
+export const fernetTabFields: string[] = ['fpsGuard', 'overlayGlass', 'discordPresence']
+export const gameTabLaunchFields: string[] = ['gameLanguage', 'autoMinimize', 'skipIntro', 'weatherFix', 'rainFix', 'rain_fix']
 export const gameTabPathKeys: (keyof Paths)[] = ['gameDir', 'larpExe', 'dataDir', 'cacheDir', 'bindings']
 
 /** Advanced tuning fields moved cleanly out of everyday tabs. */

@@ -93,6 +93,7 @@ import { navigationIndex } from './ui'
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { refreshStats } from './library'
+import { loadF12 } from './pages/settings/profiles'
 import './mods.css'
 import './theme.css'
 import './style.css'
@@ -460,7 +461,7 @@ function handleProcessStatus(payload: DiagnosticStatus): void {
     if (!hasSummary) showProcessResult(state.process)
     if (state.process.kind === 'play') {
       // FERNET: the session was just added to the play time.
-      window.setTimeout(() => { void refreshStats() }, 800)
+      window.setTimeout(() => { void refreshStats(); void loadF12() }, 800)
       if (state.tab === 'Saves') void refreshSaveSources()
       void refreshSettings()
       void refreshBindings()
