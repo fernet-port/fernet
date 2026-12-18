@@ -3,6 +3,14 @@
 FERNET es un fork de VODKA 0.7.6. Debajo de las versiones de FERNET sigue,
 sin cambios, el historial de VODKA.
 
+## 0.8.1 - Arreglo: clips que no se podían ver
+
+**Se instala sola** desde el launcher 0.8.0.
+
+- **Clips:** al unir los segmentos, el clip escribía primero todo el video y después el sonido; el escritor de MP4 de Windows intercala las dos pistas y se quedaba esperando el sonido para siempre, así que el archivo quedaba sin terminar (sin su índice final) y ningún reproductor lo abría. Ahora las muestras van en orden de tiempo, intercaladas, y el escritor no frena (`remux.rs`). Los segmentos que graba el motor estaban bien (H.264 High 1080p, un cuadro clave cada 2 s, AAC estéreo).
+- **Segmentos viejos:** mientras se unía un clip no se borraba ningún segmento, y con la unión trabada se acumulaban en la carpeta temporal. Ahora solo se guardan los que ese clip está leyendo.
+- Los clips que quedaron sin terminar con la 0.8.0 (los de pocos KB) no se pueden recuperar: se pueden borrar.
+
 ## 0.8.0 - Clips, modo TV y 30 fps fijos
 
 **Se instala sola** desde el launcher 0.7.0. Como el motor se vuelve a compilar, el juego prepara los shaders una vez.

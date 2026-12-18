@@ -13,7 +13,7 @@
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
@@ -144,7 +144,8 @@ struct Recorder {
     recording: Option<Box<Writer>>,
     folder: PathBuf,
     counter: u32,
-    joins: Arc<AtomicUsize>,
+    /// The segments clips being joined read: kept until they are done.
+    joining: Arc<std::sync::Mutex<Vec<PathBuf>>>,
     /// The audio thread runs.
     audio: bool,
     failed: bool,
@@ -182,7 +183,7 @@ pub(super) fn start(rx: mpsc::Receiver<Msg>, tx: mpsc::Sender<Msg>) {
             recording: None,
             folder,
             counter: 0,
-            joins: Arc::new(AtomicUsize::new(0)),
+            joining: Arc::new(std::sync::Mutex::new(Vec::new())),
             audio: false,
             failed: false,
             record_asked: false,
@@ -776,8 +777,10 @@ impl Recorder {
         }
         let _ = std::fs::create_dir_all(&s.folder);
         let out = s.folder.join(format!("FERNET Clip {}.mp4", stamp()));
-        let joins = self.joins.clone();
-        joins.fetch_add(1, Ordering::AcqRel);
+        let joining = self.joining.clone();
+        joining.lock().unwrap_or_else(|e| e.into_inner()).extend(parts.iter().map(|p| p.0.clone()));
+        let used: Vec<PathBuf> = parts.iter().map(|p| p.0.clone()).collect();
+        let used_here = used.clone();
         let tx = self.tx.clone();
         let spawned = std::thread::Builder::new().name("fernet-clips-join".into()).spawn(move || {
             // SAFETY: this thread's COM.
@@ -796,26 +799,28 @@ impl Recorder {
                     note(&["No se pudo guardar el clip", "El motivo quedo en el registro."], 4);
                 }
             }
-            joins.fetch_sub(1, Ordering::AcqRel);
+            release(&joining, &used);
             let _ = tx.send(Msg::Joined);
         });
         if spawned.is_err() {
-            self.joins.fetch_sub(1, Ordering::AcqRel);
+            release(&self.joining, &used_here);
         }
     }
 
-    /// Deletes segments too old for any clip (not while one is joined).
+    /// Deletes segments too old for any clip, but not those a clip being
+    /// joined reads.
     fn prune(&mut self) {
-        if self.joins.load(Ordering::Acquire) != 0 {
-            return;
-        }
         let Some(newest) = self.segments.back().map(|s| s.end) else { return };
         let keep = i64::from(settings().seconds) * 10_000_000 + SEGMENT + 2 * 10_000_000;
-        while self.segments.front().is_some_and(|s| s.end < newest - keep) {
-            if let Some(old) = self.segments.pop_front() {
-                let _ = std::fs::remove_file(old.path);
+        let busy = self.joining.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        self.segments.retain(|s| {
+            let old = s.end < newest - keep;
+            if old && !busy.contains(&s.path) {
+                let _ = std::fs::remove_file(&s.path);
+                return false;
             }
-        }
+            true
+        });
     }
 
     fn start_recording(&mut self) {
@@ -1092,4 +1097,14 @@ fn chunk(png: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
         }
     }
     png.extend((!crc).to_be_bytes());
+}
+
+/// Lets the segments of a finished join go.
+fn release(joining: &std::sync::Mutex<Vec<PathBuf>>, used: &[PathBuf]) {
+    let mut list = joining.lock().unwrap_or_else(|e| e.into_inner());
+    for path in used {
+        if let Some(i) = list.iter().position(|p| p == path) {
+            list.remove(i);
+        }
+    }
 }
