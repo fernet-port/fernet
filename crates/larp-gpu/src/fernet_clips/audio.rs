@@ -91,9 +91,12 @@ fn process_loopback() -> windows::core::Result<IAudioClient> {
             },
         },
     };
-    let mut variant = PROPVARIANT::default();
+    // Never dropped: a PROPVARIANT frees its blob when dropped
+    // (PropVariantClear, CoTaskMemFree), and this blob is `params` on our
+    // stack. Freeing it corrupted the process heap (0xc0000374) seconds later.
+    let mut variant = std::mem::ManuallyDrop::new(PROPVARIANT::default());
     // SAFETY: the variant names `params` as a blob, both alive through the
-    // activation; nothing frees the variant (it owns nothing).
+    // activation; the variant is never dropped, so nothing frees the blob.
     unsafe {
         let inner = &mut *variant.Anonymous.Anonymous;
         inner.vt = VT_BLOB;
@@ -107,7 +110,7 @@ fn process_loopback() -> windows::core::Result<IAudioClient> {
     // SAFETY: as above; the operation and handler are ours.
     unsafe {
         let operation =
-            ActivateAudioInterfaceAsync(VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, &IAudioClient::IID, Some(&variant), &handler)?;
+            ActivateAudioInterfaceAsync(VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, &IAudioClient::IID, Some(&*variant), &handler)?;
         rx.recv_timeout(Duration::from_secs(5)).map_err(|_| windows::core::Error::from(HRESULT(0x8000_000Au32 as i32)))?;
         let mut result = HRESULT(0);
         let mut activated: Option<IUnknown> = None;

@@ -3,6 +3,12 @@
 FERNET es un fork de VODKA 0.7.6. Debajo de las versiones de FERNET sigue,
 sin cambios, el historial de VODKA.
 
+## 0.9.1 - Arreglo: el juego se cerraba al arrancar con Clips
+
+**Se instala sola** desde el launcher 0.9.0.
+
+- **Clips con "Sonido: solo el juego"** (lo que viene por defecto): al empezar a grabar el sonido del juego, FERNET liberaba por error una memoria que no era suya. Windows cerraba el juego unos segundos después de arrancar con el código 0xc0000374 (memoria dañada). No pasaba con "Sonido: todo" ni con los Clips apagados. Ahora esa memoria no se toca.
+
 ## 0.9.0 - Jugadores: cada uno con su partida
 
 **Se instala sola** desde el launcher 0.8.3.
